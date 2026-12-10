@@ -1,0 +1,10 @@
+{
+  "description": "Manage and monitor local smart devices for biofloc, hydroponics, water quality, and solar panels with real-time data, alerts, and secure control.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

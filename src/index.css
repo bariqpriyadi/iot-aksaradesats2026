@@ -1,0 +1,166 @@
+@import 'tailwindcss';
+
+/* Self-hosted, latin-only subsets — served from the device, no CDN / internet needed. */
+@font-face {
+  font-family: 'Libre Baskerville';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./assets/fonts/LibreBaskerville-400-latin.woff2') format('woff2');
+}
+@font-face {
+  /* Variable font: one file covers weights 400–700 */
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./assets/fonts/Roboto-var-latin.woff2') format('woff2');
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---- Light theme (default) — Bina Desa sky blue ---- */
+:root {
+  --background: #e8f2f8;
+  --surface: #f1f7fb;
+  --card: #fcfeff;
+  --foreground: #0f2738;
+  --muted: #e4eff6;
+  --muted-foreground: #5d7384;
+  --primary: #0a86bd;
+  --primary-foreground: #f5fbfe;
+  --primary-strong: #066895;
+  --accent: #29b6e8;
+  --normal: #2e8b45;
+  --warning: #dc9a12;
+  --alert: #cf4f3b;
+  --offline: #8a98a3;
+  --border: #cbdde9;
+  --hairline: #d8e7f0;
+
+  /* glass */
+  --glass-bg: rgba(255, 255, 255, 0.66);
+  --glass-border: rgba(15, 39, 56, 0.08);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 24px 50px -34px rgba(15, 39, 56, 0.5);
+  --rail-bg: rgba(255, 255, 255, 0.55);
+  --ambient-1: rgba(41, 182, 232, 0.24);
+  --ambient-2: rgba(244, 182, 39, 0.14);
+}
+
+/* ---- Dark theme ---- */
+.dark {
+  --background: #0a1722;
+  --surface: #0f202d;
+  --card: #112330;
+  --foreground: #e8f2f8;
+  --muted: #162c3a;
+  --muted-foreground: #8fa5b4;
+  --primary: #38bdf0;
+  --primary-foreground: #04121b;
+  --primary-strong: #38bdf0;
+  --accent: #62d0f5;
+  --normal: #5cbf6e;
+  --warning: #f4b627;
+  --alert: #ec7a63;
+  --offline: #687a87;
+  --border: #22394a;
+  --hairline: #1c3141;
+
+  --glass-bg: rgba(255, 255, 255, 0.045);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 24px 50px -30px rgba(0, 0, 0, 0.7);
+  --rail-bg: rgba(255, 255, 255, 0.04);
+  --ambient-1: rgba(56, 189, 240, 0.22);
+  --ambient-2: rgba(92, 191, 110, 0.12);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-strong: var(--primary-strong);
+  --color-accent: var(--accent);
+  --color-normal: var(--normal);
+  --color-warning: var(--warning);
+  --color-alert: var(--alert);
+  --color-offline: var(--offline);
+  --color-border: var(--border);
+  --color-hairline: var(--hairline);
+
+  --font-display: 'Libre Baskerville', Georgia, serif;
+  --font-sans: 'Roboto', system-ui, sans-serif;
+  /* Setup pages (Tahap A) use the phone's own font — zero download */
+  --font-system: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--foreground);
+  background-color: var(--background);
+  -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(60% 55% at 12% 8%, var(--ambient-1) 0, transparent 60%),
+    radial-gradient(55% 50% at 92% 96%, var(--ambient-2) 0, transparent 55%);
+  background-attachment: fixed;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+/* Frosted panel */
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+::selection {
+  background: rgba(41, 182, 232, 0.28);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+*:hover {
+  scrollbar-color: color-mix(in oklab, var(--foreground) 22%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 999px;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in oklab, var(--foreground) 22%, transparent);
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes bfk-spin { to { transform: rotate(360deg); } }
+@keyframes bfk-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes bfk-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.bfk-rise { animation: bfk-rise 0.4s ease both; }
+
+/* Onboarding additions */
+@keyframes bfk-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+@keyframes bfk-ring { 0% { transform: scale(0.4); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes bfk-press { 0%, 100% { transform: translateY(0); } 40%, 80% { transform: translateY(3px); } }
+@keyframes bfk-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media print {
+  body { background: #fff !important; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; box-shadow: none !important; }
+}
+@keyframes bfk-hold { from { stroke-dashoffset: 100; } 85%, to { stroke-dashoffset: 0; } }
