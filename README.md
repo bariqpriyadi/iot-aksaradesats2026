@@ -1,4 +1,4 @@
-# IoT Bina Desa — Aksara Desa TS 2026
+# IoT Bina Desa — Aksara Desa Tulung Singkip 2026
 
 Aplikasi web (mobile-first) untuk mengelola dan memantau perangkat IoT desa: bioflok, hidroponik, kualitas air, dan panel surya. Fiturnya meliputi data real-time, peringatan, otomatisasi, dan kontrol yang diamankan dengan PIN.
 
@@ -33,7 +33,7 @@ PIN bawaan untuk simulasi: **2468**.
 
 ## Versi
 
-Versi saat ini: **0.6.2**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
+Versi saat ini: **0.6.3**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
 
 Setiap commit adalah satu versi ([SemVer](https://semver.org/lang/id/)):
 

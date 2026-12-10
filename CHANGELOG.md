@@ -8,6 +8,10 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.6.3] - 2026-12-10
+### Diubah
+- Judul README: singkatan "TS" ditulis lengkap menjadi "Aksara Desa Tulung Singkip 2026".
+
 ## [0.6.2] - 2026-12-10
 ### Diubah
 - README: judul "IoT Bina Desa", versi saat ini, langkah rilis versi, tabel workflow GitHub Actions, dan struktur file terbaru.
