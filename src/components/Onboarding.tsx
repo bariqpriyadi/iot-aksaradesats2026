@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { IS_MOCK } from '../config'
-import { Label, Spinner } from './ui'
+import { Label, Portal, Spinner } from './ui'
 import binaDesaLogo from '../assets/bina-desa-logo.webp'
 import binaDesaLogoSmall from '../assets/bina-desa-logo-72.webp'
 import QrCode from './onboarding/QrCode'
@@ -41,21 +41,7 @@ type StepId = 'hotspot' | 'pin' | 'wifi' | 'connect' | 'access' | 'find' | 'name
 type Mode = 'router' | 'ap'
 type FailReason = 'password' | 'range' | 'band' | 'timeout'
 
-const STEP_LABEL: Record<StepId, string> = {
-  hotspot: 'Sambung WiFi alat',
-  pin: 'Buat PIN',
-  wifi: 'Pilih cara tersambung',
-  connect: 'Menghubungkan',
-  access: 'Cara membuka alat',
-  find: 'Cari alat',
-  name: 'Nama & fitur',
-  done: 'Selesai',
-}
 const PHASE_A: StepId[] = ['hotspot', 'pin', 'wifi', 'connect', 'access']
-const flowFor = (mode: Mode): StepId[] =>
-  mode === 'router'
-    ? ['hotspot', 'pin', 'wifi', 'connect', 'access', 'find', 'name', 'done']
-    : ['hotspot', 'pin', 'wifi', 'access', 'name', 'done']
 
 // Only 2.4 GHz networks — the ESP32 radio cannot see 5 GHz at all.
 const SCANNED = [
@@ -112,69 +98,6 @@ function Bars({ n, className = '' }: { n: number; className?: string }) {
 
 
 /* -------------------------- shared chrome -------------------------- */
-
-function Progress({ flow, step }: { flow: StepId[]; step: StepId }) {
-  const idx = flow.indexOf(step)
-  const inA = PHASE_A.includes(step)
-  return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-        <span className="font-bold text-foreground">
-          Langkah {idx + 1} dari {flow.length}
-        </span>
-        <span className="text-muted-foreground">
-          {inA ? 'Tahap A · Setup lewat WiFi alat' : 'Tahap B · Siap dipakai'}
-        </span>
-      </div>
-      <div className="mt-2 flex gap-1" aria-hidden="true">
-        {flow.map((s, i) => (
-          <div
-            key={s}
-            className={`h-1.5 flex-1 overflow-hidden rounded-full bg-border ${
-              i > 0 && PHASE_A.includes(flow[i - 1]) && !PHASE_A.includes(s) ? 'ml-2' : ''
-            }`}
-          >
-            <div
-              className="h-full origin-left rounded-full bg-primary"
-              style={{ transform: i <= idx ? 'scaleX(1)' : 'scaleX(0)', transition: 'transform .5s ease' }}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** Desktop-only vertical stepper for Tahap A. */
-function Stepper({ flow, step }: { flow: StepId[]; step: StepId }) {
-  const idx = flow.indexOf(step)
-  return (
-    <ol className="space-y-1">
-      {flow.map((s, i) => {
-        const done = i < idx
-        const cur = i === idx
-        return (
-          <li key={s}>
-            <div
-              className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
-                cur ? 'bg-card font-bold text-foreground shadow-sm ring-1 ring-border' : done ? 'text-foreground' : 'text-muted-foreground'
-              }`}
-            >
-              <span
-                className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                  done ? 'bg-normal text-white' : cur ? 'bg-primary-strong text-white' : 'bg-muted text-muted-foreground'
-                }`}
-              >
-                {done ? <IconCheck className="h-3.5 w-3.5" /> : i + 1}
-              </span>
-              {STEP_LABEL[s]}
-            </div>
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
 
 function NavRow({ onBack, onRestart }: { onBack?: () => void; onRestart: () => void }) {
   const [confirm, setConfirm] = useState(false)
@@ -314,14 +237,12 @@ const ghost = 'rounded-lg border border-border px-6 py-3 text-sm font-medium tex
 
 function StepFrame({
   id,
-  label,
   eyebrow,
   title,
   children,
   art,
 }: {
   id: string
-  label: string
   eyebrow: string
   title: string
   children: ReactNode
@@ -333,7 +254,6 @@ function StepFrame({
       className="bfk-rise grid min-h-[520px] grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[1.05fr_1fr]"
     >
       <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden bg-primary p-10 text-primary-foreground">
-        <div className="absolute left-8 top-8 text-[11px] uppercase tracking-[0.2em] text-primary-foreground/70">{label}</div>
         {art}
       </div>
       <div className="flex flex-col justify-center gap-6 p-7 sm:p-10 lg:p-14">
@@ -364,6 +284,106 @@ function Radar() {
   )
 }
 
+/** Phone-style "join WiFi" dialog: bottom sheet on phones, centred card on wider screens. */
+function WifiPasswordSheet({
+  name,
+  strength,
+  pass,
+  onPass,
+  show,
+  onToggleShow,
+  onCancel,
+  onConnect,
+}: {
+  name: string
+  strength: number
+  pass: string
+  onPass: (v: string) => void
+  show: boolean
+  onToggleShow: () => void
+  onCancel: () => void
+  onConnect: () => void
+}) {
+  const ok = pass.length >= 8
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onCancel()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onCancel])
+
+  return (
+    <Portal>
+      <div
+        className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40 backdrop-blur-sm sm:items-center sm:p-4"
+        onClick={onCancel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="wifi-sheet-title"
+      >
+        <form
+          className="bfk-rise w-full max-w-md rounded-t-3xl border border-border bg-card p-6 pb-8 font-system text-foreground shadow-2xl sm:rounded-3xl sm:pb-6"
+          onClick={(e) => e.stopPropagation()}
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (ok) onConnect()
+          }}
+        >
+          <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border sm:hidden" />
+          <div className="flex items-center gap-3">
+            <Bars n={strength} />
+            <h2 id="wifi-sheet-title" className="min-w-0 truncate text-xl font-bold">
+              {name}
+            </h2>
+          </div>
+
+          <label htmlFor="wifi-sheet-pass" className="mt-5 block text-base font-bold">
+            Password
+          </label>
+          <div className="relative mt-2">
+            <input
+              id="wifi-sheet-pass"
+              type={show ? 'text' : 'password'}
+              value={pass}
+              onChange={(e) => onPass(e.target.value)}
+              placeholder="Minimal 8 karakter"
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoFocus
+              className={`${aInput} pr-28`}
+            />
+            <button
+              type="button"
+              onClick={onToggleShow}
+              className="absolute right-1.5 top-1.5 flex h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-primary-strong hover:bg-muted"
+            >
+              {show ? <IconEyeOff className="h-4 w-4" /> : <IconEye className="h-4 w-4" />}
+              {show ? 'Sembunyi' : 'Lihat'}
+            </button>
+          </div>
+          {pass.length > 0 && !ok && <p className="mt-2 text-sm font-medium text-alert">Password WiFi minimal 8 karakter.</p>}
+
+          {strength === 1 && (
+            <div className="mt-4 flex gap-3 rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm text-foreground">
+              <IconAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+              Sinyal lemah. Alat bisa sering putus. Jika bisa, dekatkan alat ke router.
+            </div>
+          )}
+
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button type="button" className={aGhost} onClick={onCancel}>
+              Batal
+            </button>
+            <button type="submit" className={aPrimary} disabled={!ok}>
+              Sambungkan
+            </button>
+          </div>
+        </form>
+      </div>
+    </Portal>
+  )
+}
+
 /* ============================= Onboarding ============================= */
 
 export default function Onboarding({
@@ -378,7 +398,6 @@ export default function Onboarding({
   /** Which network the phone is on for Tahap B. */
   const [via, setVia] = useState<'lan' | 'ap'>('lan')
   const [sticker, setSticker] = useState(false)
-  const flow = flowFor(mode)
   const inA = PHASE_A.includes(step)
 
   // Setup window: changing settings without a PIN is only allowed shortly after the button press.
@@ -402,6 +421,8 @@ export default function Onboarding({
   const [manualSsid, setManualSsid] = useState('')
   const [pass, setPass] = useState('')
   const [showPass, setShowPass] = useState(false)
+  /** Password pop-up for the network tapped in the list, like joining WiFi on a phone. */
+  const [passSheet, setPassSheet] = useState(false)
 
   // Connect
   const [connectKey, setConnectKey] = useState(0)
@@ -468,6 +489,7 @@ export default function Onboarding({
     setManualSsid('')
     setPass('')
     setShowPass(false)
+    setPassSheet(false)
     setConnectFail(null)
     setConnectKey((k) => k + 1)
     setNotFound(false)
@@ -523,7 +545,6 @@ export default function Onboarding({
             {/* Desktop aside */}
             <aside className="hidden lg:block">
               <div className="sticky top-6 space-y-6">
-                <Stepper flow={flow} step={step} />
                 <div className="space-y-3 rounded-2xl border border-border bg-card p-4 text-sm">
                   <div className="font-bold text-foreground">WiFi alat</div>
                   <dl className="space-y-2">
@@ -540,9 +561,6 @@ export default function Onboarding({
             <main className="min-w-0 lg:max-w-3xl">
               <div className="space-y-3 py-4 lg:pt-0">
                 <NavRow onBack={setupExpired ? undefined : back[step]} onRestart={restart} />
-                <div className="lg:hidden">
-                  <Progress flow={flow} step={step} />
-                </div>
               </div>
 
               {setupExpired ? (
@@ -818,6 +836,10 @@ export default function Onboarding({
                                           setManual(false)
                                           setSsid(s.name)
                                           setPass('')
+                                          setShowPass(false)
+                                          // Open network: connect right away. Secured: ask the password first.
+                                          if (s.secure) setPassSheet(true)
+                                          else startConnect()
                                         }}
                                         className={`flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition ${
                                           on ? 'bg-primary/10' : 'hover:bg-muted'
@@ -841,13 +863,6 @@ export default function Onboarding({
                               </ul>
                             )}
                           </div>
-
-                          {!scanning && selected?.strength === 1 && !manual && (
-                            <div className="flex gap-3 rounded-xl border border-warning/40 bg-warning/10 p-4 text-base text-foreground">
-                              <IconAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-                              Sinyal lemah. Alat bisa sering putus. Jika bisa, dekatkan alat ke router.
-                            </div>
-                          )}
 
                           {!scanning && (
                             <button
@@ -881,10 +896,10 @@ export default function Onboarding({
                             </div>
                           )}
 
-                          {(manual || (selected && selected.secure)) && (
+                          {manual && (
                             <div className={`${aCard} space-y-2`}>
                               <label htmlFor="wifi-pass" className="text-base font-bold text-foreground">
-                                Password {manual ? 'WiFi' : selected?.name}
+                                Password WiFi
                               </label>
                               <div className="relative">
                                 <input
@@ -892,7 +907,7 @@ export default function Onboarding({
                                   type={showPass ? 'text' : 'password'}
                                   value={pass}
                                   onChange={(e) => setPass(e.target.value)}
-                                  placeholder={manual ? 'Kosongkan jika tanpa password' : 'Minimal 8 karakter'}
+                                  placeholder="Kosongkan jika tanpa password"
                                   autoCapitalize="none"
                                   autoCorrect="off"
                                   className={`${aInput} pr-28`}
@@ -920,11 +935,33 @@ export default function Onboarding({
                             </span>
                           </div>
 
-                          <div className={actions}>
-                            <button className={aPrimary} disabled={!canConnect || scanning} onClick={startConnect}>
-                              Sambungkan
-                            </button>
-                          </div>
+                          {manual && (
+                            <div className={actions}>
+                              <button className={aPrimary} disabled={!canConnect || scanning} onClick={startConnect}>
+                                Sambungkan
+                              </button>
+                            </div>
+                          )}
+
+                          {passSheet && selected && !manual && (
+                            <WifiPasswordSheet
+                              name={selected.name}
+                              strength={selected.strength}
+                              pass={pass}
+                              onPass={setPass}
+                              show={showPass}
+                              onToggleShow={() => setShowPass((v) => !v)}
+                              onCancel={() => {
+                                setPassSheet(false)
+                                setSsid(null)
+                                setPass('')
+                              }}
+                              onConnect={() => {
+                                setPassSheet(false)
+                                startConnect()
+                              }}
+                            />
+                          )}
                         </>
                       )}
                     </AScreen>
@@ -1081,7 +1118,13 @@ export default function Onboarding({
                       <div className={actions}>
                         {connectFail === 'password' ? (
                           <>
-                            <button className={aPrimary} onClick={() => setStep('wifi')}>
+                            <button
+                              className={aPrimary}
+                              onClick={() => {
+                                setStep('wifi')
+                                if (!manual) setPassSheet(true)
+                              }}
+                            >
                               Ubah password
                             </button>
                             <button className={aGhost} onClick={startConnect}>
@@ -1227,7 +1270,6 @@ export default function Onboarding({
 
   /* ============================ TAHAP B ============================ */
   const attempts = 1 + Math.floor((FIND_TIMEOUT - findLeft) / POLL_EVERY)
-  const label = `Langkah ${flow.indexOf(step) + 1} / ${flow.length}`
 
   return (
     <div className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center px-4 py-8 sm:px-6 sm:py-12">
@@ -1237,12 +1279,11 @@ export default function Onboarding({
 
       <div className="mb-5 space-y-3">
         <NavRow onBack={back[step]} onRestart={restart} />
-        <Progress flow={flow} step={step} />
       </div>
 
       {/* ---------------------------- find ---------------------------- */}
       {step === 'find' && !notFound && (
-        <StepFrame id="find" label={label} eyebrow="Jaringan lokal" title="Menunggu alat muncul di jaringan…" art={<Radar />}>
+        <StepFrame id="find" eyebrow="Jaringan lokal" title="Menunggu alat muncul di jaringan…" art={<Radar />}>
           <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
             <div className="flex items-center justify-between text-sm">
               <span className="flex items-center gap-2 text-foreground">
@@ -1277,7 +1318,7 @@ export default function Onboarding({
       {step === 'find' && notFound && (
         <StepFrame
           id="find-fail"
-          label={label}
+         
           eyebrow="Belum ditemukan"
           title="Alat belum muncul di jaringan"
           art={
@@ -1334,7 +1375,7 @@ export default function Onboarding({
       {step === 'name' && (
         <StepFrame
           id="name"
-          label={label}
+         
           eyebrow="Identitas alat"
           title="Beri nama & tetapkan fitur"
           art={<div className="text-center font-display text-5xl leading-tight">{name || '—'}</div>}
@@ -1375,7 +1416,7 @@ export default function Onboarding({
       {step === 'done' && (
         <StepFrame
           id="done"
-          label={label}
+         
           eyebrow="Selesai"
           title="Alat siap dipakai"
           art={
