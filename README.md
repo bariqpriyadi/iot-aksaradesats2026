@@ -52,6 +52,7 @@ PIN bawaan untuk simulasi: **2468**.
 - `src/security.tsx`: kunci PIN (PIN diperiksa oleh alat)
 - `src/data.ts`: metadata fitur, nama aktuator, data awal simulasi
 - `.figma/make/`: skrip bawaan Figma Make
+- `src/assets/footer-logos/`: logo di footer halaman setup. Untuk menambah logo, taruh file gambar (PNG/WebP transparan, tinggi sekitar 160 px) di folder ini dan beri nomor depan untuk urutan, misalnya `06-nama-logo.webp`. Logo otomatis muncul tanpa perlu mengubah kode.
 
 ## Status
 

@@ -1,7 +1,6 @@
 import { ALERTS, FEATURES, type FeatureId } from '../data'
 import { useDevice } from '../api/DeviceProvider'
-import { DEVICE } from './onboarding/device'
-import { Card, Label, StatusBadge, StatusDot } from './ui'
+import { Card, StatusBadge, StatusDot } from './ui'
 
 export default function Dashboard({
   onOpen,
@@ -26,8 +25,7 @@ export default function Dashboard({
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Label>Beranda · {device.info?.host ?? DEVICE.host}</Label>
-          <h1 className="mt-2 font-display text-4xl leading-tight">Selamat pagi, Tambak A</h1>
+          <h1 className="font-display text-4xl leading-tight">Selamat pagi, Tambak A</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {onlineCount} dari {features.length} alat online ·{' '}
             {device.connected ? `terakhir tersinkron ${syncTime}` : 'alat tidak menjawab'}

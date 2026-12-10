@@ -5,6 +5,7 @@ import binaDesaLogo from '../assets/bina-desa-logo.webp'
 import binaDesaLogoSmall from '../assets/bina-desa-logo-72.webp'
 import QrCode from './onboarding/QrCode'
 import SetupSticker from './onboarding/SetupSticker'
+import SetupFooter from './onboarding/SetupFooter'
 import PinInput, { weakPinReason } from './PinInput'
 import BrandLockup from './PartnerLogos'
 import { DeviceHoldIllo, PhoneWifiIllo } from './onboarding/Illustrations'
@@ -409,6 +410,8 @@ export default function Onboarding({
   // PIN
   const [pin1, setPin1] = useState('')
   const [pin2, setPin2] = useState('')
+  /** PIN is entered once, submitted, then repeated on its own screen. */
+  const [pinStage, setPinStage] = useState<'new' | 'confirm'>('new')
   const weak = weakPinReason(pin1)
   const pinMismatch = pin2.length === 4 && pin2 !== pin1
   const pinOk = pin1.length === 4 && !weak && pin2 === pin1
@@ -484,6 +487,7 @@ export default function Onboarding({
     setSetupKey((k) => k + 1)
     setPin1('')
     setPin2('')
+    setPinStage('new')
     setSsid(null)
     setManual(false)
     setManualSsid('')
@@ -509,7 +513,13 @@ export default function Onboarding({
     )
 
   const back: Partial<Record<StepId, () => void>> = {
-    pin: () => setStep('hotspot'),
+    pin:
+      pinStage === 'confirm'
+        ? () => {
+            setPinStage('new')
+            setPin2('')
+          }
+        : () => setStep('hotspot'),
     wifi: () => setStep('pin'),
     connect: () => setStep('wifi'),
     access: mode === 'ap' ? () => setStep('wifi') : undefined,
@@ -528,37 +538,10 @@ export default function Onboarding({
           {/* Light header — no sidebar nav in Tahap A */}
           <header className="flex flex-col items-center gap-3 border-b border-border pb-3 sm:flex-row sm:justify-between">
             <BrandLockup binaDesaSrc={binaDesaLogoSmall} />
-            {setupOpen && !setupExpired && (
-              <div
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
-                  setupLeft < 120 ? 'bg-warning/15 text-warning' : 'bg-accent/15 text-primary-strong'
-                }`}
-                title="Mode setup mati sendiri demi keamanan"
-              >
-                <span className="h-2 w-2 rounded-full bg-current" style={{ animation: 'bfk-blink 0.8s steps(1) infinite' }} />
-                Mode setup {fmt(setupLeft)}
-              </div>
-            )}
           </header>
 
-          <div className="lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12 lg:pt-8">
-            {/* Desktop aside */}
-            <aside className="hidden lg:block">
-              <div className="sticky top-6 space-y-6">
-                <div className="space-y-3 rounded-2xl border border-border bg-card p-4 text-sm">
-                  <div className="font-bold text-foreground">WiFi alat</div>
-                  <dl className="space-y-2">
-                    <Credential icon={<IconWifi className="h-3.5 w-3.5" />} label="Nama" value={DEVICE.hotspot} />
-                    <Credential icon={<IconGlobe className="h-3.5 w-3.5" />} label="Alamat" value={DEVICE.setupIp} />
-                  </dl>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    Lupa PIN nanti? Tahan tombol SETUP 10 detik di alat.
-                  </p>
-                </div>
-              </div>
-            </aside>
-
-            <main className="min-w-0 lg:max-w-3xl">
+          <div className="lg:pt-8">
+            <main className="mx-auto min-w-0 lg:max-w-4xl">
               <div className="space-y-3 py-4 lg:pt-0">
                 <NavRow onBack={setupExpired ? undefined : back[step]} onRestart={restart} />
               </div>
@@ -675,40 +658,58 @@ export default function Onboarding({
                   {/* --------------------------- 2 · pin --------------------------- */}
                   {step === 'pin' && (
                     <AScreen id="pin">
-                      <ATitle title="Buat PIN baru" />
+                      <ATitle title={pinStage === 'new' ? 'Masukkan PIN baru' : 'Ulangi PIN'} />
 
-                      <div className={`${aCard} grid gap-6 sm:grid-cols-2`}>
-                        <div className="space-y-3 text-center">
-                          <label htmlFor="pin-1" className="block text-base font-bold text-foreground">
-                            PIN baru (4 angka)
-                          </label>
-                          <PinInput id="pin-1" label="PIN baru" value={pin1} onChange={setPin1} error={!!weak} size="lg" autoFocus />
-                          <p className={`min-h-5 text-sm ${weak ? 'text-alert' : 'text-muted-foreground'}`}>
-                            {weak ?? ''}
-                          </p>
+                      <form
+                        className="space-y-4"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          if (pinStage === 'new') {
+                            if (pin1.length === 4 && !weak) {
+                              setPin2('')
+                              setPinStage('confirm')
+                            }
+                          } else if (pinOk) {
+                            // The PIN is sent to the device with the rest of the setup
+                            // (POST /api/setup/complete) when onboarding finishes.
+                            setStep('wifi')
+                          }
+                        }}
+                      >
+                        <div className={`${aCard} space-y-3 text-center`}>
+                          {pinStage === 'new' ? (
+                            <>
+                              <label htmlFor="pin-1" className="block text-base font-bold text-foreground">
+                                PIN baru (4 angka)
+                              </label>
+                              <PinInput key="pin-1" id="pin-1" label="PIN baru" value={pin1} onChange={setPin1} error={!!weak} size="lg" autoFocus />
+                              <p className="min-h-5 text-sm text-alert">{weak ?? ''}</p>
+                            </>
+                          ) : (
+                            <>
+                              <label htmlFor="pin-2" className="block text-base font-bold text-foreground">
+                                Ketik sekali lagi PIN yang sama
+                              </label>
+                              <PinInput key="pin-2" id="pin-2" label="Ulangi PIN" value={pin2} onChange={setPin2} error={pinMismatch} size="lg" autoFocus />
+                              <p className={`min-h-5 text-sm ${pinMismatch ? 'text-alert' : 'text-normal'}`}>
+                                {pinMismatch ? 'PIN tidak sama.' : pin2.length === 4 ? 'PIN cocok.' : ''}
+                              </p>
+                            </>
+                          )}
                         </div>
-                        <div className={`space-y-3 text-center transition ${pin1.length === 4 && !weak ? '' : 'pointer-events-none opacity-40'}`}>
-                          <label htmlFor="pin-2" className="block text-base font-bold text-foreground">
-                            Ulangi PIN
-                          </label>
-                          <PinInput id="pin-2" label="Ulangi PIN" value={pin2} onChange={setPin2} error={pinMismatch} size="lg" />
-                          <p className={`min-h-5 text-sm ${pinMismatch ? 'text-alert' : 'text-normal'}`}>
-                            {pinMismatch ? 'PIN tidak sama.' : pin2.length === 4 ? 'PIN cocok.' : ''}
-                          </p>
-                        </div>
-                      </div>
 
-                      <div className={actions}>
-                        <button
-                          className={aPrimary}
-                          disabled={!pinOk}
-                          // The PIN is sent to the device with the rest of the setup
-                          // (POST /api/setup/complete) when onboarding finishes.
-                          onClick={() => setStep('wifi')}
-                        >
-                          Simpan PIN
-                        </button>
-                      </div>
+                        <div className={actions}>
+                          {pinStage === 'new' ? (
+                            <button type="submit" className={aPrimary} disabled={pin1.length !== 4 || !!weak}>
+                              Lanjut
+                            </button>
+                          ) : (
+                            <button type="submit" className={aPrimary} disabled={!pinOk}>
+                              Simpan PIN
+                            </button>
+                          )}
+                        </div>
+                      </form>
                       <p className="text-sm text-muted-foreground">
                         Lupa PIN nanti? Tahan tombol SETUP 10 detik di alat untuk membuat PIN baru.
                       </p>
@@ -1262,6 +1263,7 @@ export default function Onboarding({
               )}
             </main>
           </div>
+          <SetupFooter />
         </div>
         {sticker && <SetupSticker onClose={() => setSticker(false)} />}
       </div>
@@ -1455,6 +1457,7 @@ export default function Onboarding({
           </div>
         </StepFrame>
       )}
+      <SetupFooter />
     </div>
   )
 }

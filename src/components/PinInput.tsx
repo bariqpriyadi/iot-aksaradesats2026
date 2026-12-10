@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 /** 4-digit PIN field: one real input (paste/backspace friendly) drawn as boxes. */
 export default function PinInput({
   value,
@@ -16,6 +18,15 @@ export default function PinInput({
   label: string
   id: string
 }) {
+  const ref = useRef<HTMLInputElement>(null)
+  // Focus explicitly on mount: the plain autoFocus attribute is not always
+  // honoured when the field appears after a button press (e.g. "Ulangi PIN").
+  useEffect(() => {
+    if (!autoFocus) return
+    // Next tick, after the click that revealed this field has finished.
+    const t = setTimeout(() => ref.current?.focus(), 0)
+    return () => clearTimeout(t)
+  }, [autoFocus])
   const box = size === 'lg' ? 'h-16 w-14 text-3xl' : 'h-14 w-12 text-2xl'
   return (
     <div className="relative mx-auto w-fit">
@@ -36,6 +47,7 @@ export default function PinInput({
         })}
       </div>
       <input
+        ref={ref}
         id={id}
         aria-label={label}
         value={value}
