@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FeatureId, Screen } from './data'
+import { FEATURE_MAP, type FeatureId, type Screen } from './data'
 import Dashboard from './components/Dashboard'
 import FeatureDetail from './components/FeatureDetail'
 import Notifications from './components/Notifications'
@@ -13,6 +13,8 @@ import EnvBadge from './components/EnvBadge'
 import { DeviceProvider, useDevice } from './api/DeviceProvider'
 import { api } from './api/client'
 import { IS_MOCK } from './config'
+
+const APP_TITLE = 'IoT Bina Desa'
 
 const NAV: { name: Screen['name']; label: string; glyph: string }[] = [
   { name: 'dashboard', label: 'Dashboard', glyph: '⌂' },
@@ -74,6 +76,22 @@ function Shell() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
+
+  // Browser tab title: "IoT Bina Desa" during setup, "<Halaman> | IoT Bina Desa" after.
+  useEffect(() => {
+    const page = !paired
+      ? null
+      : screen.name === 'dashboard'
+        ? 'Home'
+        : screen.name === 'feature'
+          ? FEATURE_MAP[screen.id].name
+          : screen.name === 'notifications'
+            ? 'Notifikasi'
+            : screen.name === 'settings'
+              ? 'Pengaturan'
+              : null
+    document.title = page ? `${page} | ${APP_TITLE}` : APP_TITLE
+  }, [paired, screen])
 
   if (!paired) {
     return (
