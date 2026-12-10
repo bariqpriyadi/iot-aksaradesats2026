@@ -33,7 +33,7 @@ PIN bawaan untuk simulasi: **2468**.
 
 ## Versi
 
-Versi saat ini: **0.7.0**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
+Versi saat ini: **0.8.0**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
 
 Setiap commit adalah satu versi ([SemVer](https://semver.org/lang/id/)):
 

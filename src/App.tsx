@@ -7,7 +7,7 @@ import Onboarding from './components/Onboarding'
 import Settings from './components/Settings'
 import binaDesaLogo from './assets/bina-desa-logo.webp'
 import { DEFAULT_NET, SecurityProvider, useSecurity, type NetConfig } from './security'
-import { IconBell, IconHelp, IconHome, IconLock, IconSettings, IconMoon, IconSun, IconUnlock } from './components/onboarding/Icons'
+import { IconBell, IconHelp, IconHome, IconLock, IconSettings, IconSidebar, IconMoon, IconSun, IconUnlock } from './components/onboarding/Icons'
 import HelpModal from './components/HelpModal'
 import { DEVICE, fmt } from './components/onboarding/device'
 import EnvBadge from './components/EnvBadge'
@@ -16,6 +16,7 @@ import { api } from './api/client'
 import { IS_MOCK } from './config'
 
 const APP_TITLE = 'IoT Bina Desa'
+const RAIL_KEY = 'bina-desa.rail-open'
 
 const NAV: { name: Screen['name']; label: string; Icon: (p: { className?: string }) => ReactNode }[] = [
   { name: 'dashboard', label: 'Dashboard', Icon: IconHome },
@@ -39,6 +40,21 @@ function Shell() {
   const device = useDevice()
   const [net, setNet] = useState<NetConfig>(DEFAULT_NET)
   const [helpOpen, setHelpOpen] = useState(false)
+  // Desktop rail: collapsed (icons only) or expanded (icons + labels). Remembered per browser.
+  const [railOpen, setRailOpen] = useState(() => {
+    try {
+      return localStorage.getItem(RAIL_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(RAIL_KEY, railOpen ? '1' : '0')
+    } catch {
+      /* storage unavailable: keep in memory only */
+    }
+  }, [railOpen])
   // Mock builds always start at onboarding, like the Figma prototype. On the real
   // device, onboarding shows only while the unit is in setup mode.
   const [pairedOverride, setPairedOverride] = useState<boolean | null>(IS_MOCK ? false : null)
@@ -114,7 +130,9 @@ function Shell() {
   const openFeature = (id: FeatureId) => setScreen({ name: 'feature', id })
 
   const railBtn = (active: boolean) =>
-    `relative flex h-11 w-11 items-center justify-center rounded-2xl text-lg transition ${
+    `relative flex h-11 shrink-0 items-center rounded-2xl text-sm font-medium transition ${
+      railOpen ? 'w-full justify-start gap-3 px-3' : 'w-11 justify-center'
+    } ${
       active
         ? 'bg-primary text-primary-foreground shadow-lg'
         : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
@@ -127,23 +145,36 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen gap-4 p-3 sm:p-4 lg:gap-5 lg:p-5">
-      {/* Icon rail — desktop */}
-      <aside className="glass sticky top-5 hidden h-[calc(100vh-2.5rem)] w-[76px] flex-col items-center justify-between rounded-3xl py-6 lg:flex">
-        <div className="flex flex-col items-center gap-6">
-          <div className="flex h-11 w-11 items-center justify-center">
-            <img src={binaDesaLogo} alt="Logo Bina Desa" className="h-full w-full object-contain drop-shadow-sm" />
+      {/* Icon rail — desktop. Collapsed = icons only; expanded = icons + labels. */}
+      <aside
+        className={`glass sticky top-5 hidden h-[calc(100vh-2.5rem)] shrink-0 flex-col justify-between overflow-hidden rounded-3xl py-6 transition-[width] duration-200 lg:flex ${
+          railOpen ? 'w-56 items-stretch px-3' : 'w-[76px] items-center'
+        }`}
+      >
+        <div className={`flex flex-col gap-6 ${railOpen ? 'items-stretch' : 'items-center'}`}>
+          <div className={`flex items-center gap-3 ${railOpen ? 'px-1' : ''}`}>
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center">
+              <img src={binaDesaLogo} alt="Logo Bina Desa" className="h-full w-full object-contain drop-shadow-sm" />
+            </div>
+            {railOpen && <span className="truncate text-sm font-semibold text-foreground">{APP_TITLE}</span>}
           </div>
           <nav className="flex flex-col gap-2">
             {NAV.map((n) => (
               <button
                 key={n.name}
                 title={n.label}
+                aria-label={n.label}
                 onClick={() => setScreen({ name: n.name } as Screen)}
                 className={railBtn(screen.name === n.name)}
               >
-                <n.Icon />
+                <n.Icon className="h-5 w-5 shrink-0" />
+                {railOpen && <span className="flex-1 truncate text-left">{n.label}</span>}
                 {n.name === 'notifications' && alertCount > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-warning text-[9px] font-bold text-primary-foreground">
+                  <span
+                    className={`grid h-4 min-w-4 place-items-center rounded-full bg-warning px-1 text-[9px] font-bold text-primary-foreground ${
+                      railOpen ? '' : 'absolute -right-0.5 -top-0.5'
+                    }`}
+                  >
                     {alertCount}
                   </span>
                 )}
@@ -151,26 +182,48 @@ function Shell() {
             ))}
           </nav>
         </div>
-        <div className="flex flex-col items-center gap-3">
+        <div className={`flex flex-col gap-3 ${railOpen ? 'items-stretch' : 'items-center'}`}>
           <button title="Bantuan" aria-label="Bantuan" onClick={() => setHelpOpen(true)} className={railBtn(helpOpen)}>
-            <IconHelp />
+            <IconHelp className="h-5 w-5 shrink-0" />
+            {railOpen && <span className="truncate">Bantuan</span>}
           </button>
           <button
             title={dark ? 'Mode terang' : 'Mode gelap'}
+            aria-label={dark ? 'Mode terang' : 'Mode gelap'}
             onClick={() => setDark((d) => !d)}
             className={railBtn(false)}
           >
-            {dark ? <IconSun /> : <IconMoon />}
+            {dark ? <IconSun className="h-5 w-5 shrink-0" /> : <IconMoon className="h-5 w-5 shrink-0" />}
+            {railOpen && <span className="truncate">{dark ? 'Mode terang' : 'Mode gelap'}</span>}
           </button>
           <button
             title={sec.unlocked ? `Kontrol terbuka · kunci sekarang (${fmt(sec.secondsLeft)})` : 'Kontrol terkunci'}
             onClick={() => (sec.unlocked ? sec.lock() : sec.requirePin('membuka kontrol', () => {}))}
-            className={`flex h-14 w-11 flex-col items-center justify-center gap-0.5 rounded-2xl transition ${
+            className={`flex shrink-0 items-center rounded-2xl transition ${
+              railOpen ? 'h-11 w-full justify-start gap-3 px-3 text-sm font-medium' : 'h-14 w-11 flex-col justify-center gap-0.5'
+            } ${
               sec.unlocked ? 'bg-warning/15 text-warning' : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground'
             }`}
           >
-            {sec.unlocked ? <IconUnlock /> : <IconLock />}
-            <span className="text-[9px] font-semibold tabular-nums">{sec.unlocked ? fmt(sec.secondsLeft) : 'kunci'}</span>
+            {sec.unlocked ? <IconUnlock className="h-5 w-5 shrink-0" /> : <IconLock className="h-5 w-5 shrink-0" />}
+            {railOpen ? (
+              <span className="truncate tabular-nums">
+                {sec.unlocked ? `Terbuka · ${fmt(sec.secondsLeft)}` : 'Kontrol terkunci'}
+              </span>
+            ) : (
+              <span className="text-[9px] font-semibold tabular-nums">{sec.unlocked ? fmt(sec.secondsLeft) : 'kunci'}</span>
+            )}
+          </button>
+          <div className="mx-1 border-t border-border/60" />
+          <button
+            title={railOpen ? 'Perkecil sidebar' : 'Perlebar sidebar'}
+            aria-label={railOpen ? 'Perkecil sidebar' : 'Perlebar sidebar'}
+            aria-expanded={railOpen}
+            onClick={() => setRailOpen((o) => !o)}
+            className={railBtn(false)}
+          >
+            <IconSidebar className="h-5 w-5 shrink-0" />
+            {railOpen && <span className="truncate">Perkecil</span>}
           </button>
         </div>
       </aside>
