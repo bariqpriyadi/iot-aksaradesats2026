@@ -4,6 +4,11 @@ Aplikasi web (mobile-first) untuk mengelola dan memantau perangkat IoT desa: bio
 
 Desain awalnya dari **Figma Make "Bina Desa"**. Aplikasi ini berjalan **di dalam ESP32** dan dibuka lewat `http://192.168.4.1` (hotspot alat) atau `http://bioflok.local` (router). Versi demo dan staging memakai data simulasi, jadi tampilannya bisa dilihat tanpa alat.
 
+## Preview online (data simulasi)
+
+- **Demo:** https://bariqpriyadi.github.io/iot-aksaradesats2026/
+- **Staging:** https://bariqpriyadi.github.io/iot-aksaradesats2026/staging/
+
 ## Menjalankan
 
 Butuh Node.js 22.18+ dan pnpm 10.

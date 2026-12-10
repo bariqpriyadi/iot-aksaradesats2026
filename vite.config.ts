@@ -17,7 +17,8 @@ export default defineConfig(({ mode }) => {
   const deviceUrl = process.env.DEVICE_URL || 'http://localhost:8787'
 
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    // BASE_PATH: sub-folder hosting such as GitHub Pages (/iot-aksaradesats2026/).
+    base: process.env.BASE_PATH ?? (process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/'),
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,

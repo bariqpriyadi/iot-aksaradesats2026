@@ -1,0 +1,58 @@
+name: Deploy preview (GitHub Pages)
+
+# Publishes the simulation builds:
+#   https://<owner>.github.io/<repo>/          → demo    (pnpm build:demo)
+#   https://<owner>.github.io/<repo>/staging/  → staging (pnpm build:staging)
+# One-time setup: Settings → Pages → Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main, claude/vigilant-faraday-uv6qcf]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build demo and staging
+        env:
+          REPO: ${{ github.event.repository.name }}
+          VITE_COMMIT: ${{ github.sha }}
+        run: |
+          BASE_PATH="/$REPO/" pnpm build:demo
+          BASE_PATH="/$REPO/staging/" pnpm build:staging
+          mkdir -p site
+          cp -r dist-demo/. site/
+          mkdir -p site/staging
+          cp -r dist-staging/. site/staging/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -55,7 +55,21 @@ pnpm build:device && pnpm preview:device   # http://localhost:8787
 
 **5. Masukkan ke firmware:** salin isi `firmware-data/` ke folder `data/` proyek firmware (PlatformIO: `pio run -t uploadfs`).
 
-## Hosting demo dan staging
+## Preview publik yang sudah aktif: GitHub Pages
+
+Workflow `.github/workflows/pages.yml` mem-build dan menerbitkan dua alamat setiap kali ada push ke `main` atau `claude/vigilant-faraday-uv6qcf`:
+
+- **Demo:** https://bariqpriyadi.github.io/iot-aksaradesats2026/
+- **Staging:** https://bariqpriyadi.github.io/iot-aksaradesats2026/staging/
+
+Sebelumnya perlu satu kali pengaturan: **Settings → Pages → Build and deployment → Source: GitHub Actions**. Setelah itu, jalankan ulang workflow *Deploy preview* di tab Actions.
+
+Karena situs ada di subfolder, build-nya memakai `BASE_PATH=/iot-aksaradesats2026/`. Di hosting dengan domain sendiri, `BASE_PATH` tidak perlu diisi.
+
+## Hosting demo dan staging dengan domain sendiri
+
+**Vercel:** `vercel.json` sudah disiapkan, jadi tinggal *Add New → Project → Import* repo ini dan Vercel otomatis membangun versi demo. Untuk staging, buat project kedua dari repo yang sama dengan Build Command `pnpm build:staging` dan Output Directory `dist-staging`.
+
 
 Hasil build demo dan staging berupa file statis, jadi bisa dihosting di Cloudflare Pages, Netlify, Vercel, atau GitHub Pages. Saran pembagian branch:
 
