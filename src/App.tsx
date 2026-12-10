@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { FEATURE_MAP, type FeatureId, type Screen } from './data'
 import Dashboard from './components/Dashboard'
 import FeatureDetail from './components/FeatureDetail'
@@ -7,7 +7,8 @@ import Onboarding from './components/Onboarding'
 import Settings from './components/Settings'
 import binaDesaLogo from './assets/bina-desa-logo.webp'
 import { DEFAULT_NET, SecurityProvider, useSecurity, type NetConfig } from './security'
-import { IconLock, IconUnlock } from './components/onboarding/Icons'
+import { IconBell, IconHelp, IconHome, IconLock, IconSettings, IconMoon, IconSun, IconUnlock } from './components/onboarding/Icons'
+import HelpModal from './components/HelpModal'
 import { DEVICE, fmt } from './components/onboarding/device'
 import EnvBadge from './components/EnvBadge'
 import { DeviceProvider, useDevice } from './api/DeviceProvider'
@@ -16,10 +17,10 @@ import { IS_MOCK } from './config'
 
 const APP_TITLE = 'IoT Bina Desa'
 
-const NAV: { name: Screen['name']; label: string; glyph: string }[] = [
-  { name: 'dashboard', label: 'Dashboard', glyph: '⌂' },
-  { name: 'notifications', label: 'Notifikasi', glyph: '◔' },
-  { name: 'settings', label: 'Pengaturan', glyph: '⚙' },
+const NAV: { name: Screen['name']; label: string; Icon: (p: { className?: string }) => ReactNode }[] = [
+  { name: 'dashboard', label: 'Dashboard', Icon: IconHome },
+  { name: 'notifications', label: 'Notifikasi', Icon: IconBell },
+  { name: 'settings', label: 'Pengaturan', Icon: IconSettings },
 ]
 
 export default function App() {
@@ -37,6 +38,7 @@ function Shell() {
   const sec = useSecurity()
   const device = useDevice()
   const [net, setNet] = useState<NetConfig>(DEFAULT_NET)
+  const [helpOpen, setHelpOpen] = useState(false)
   // Mock builds always start at onboarding, like the Figma prototype. On the real
   // device, onboarding shows only while the unit is in setup mode.
   const [pairedOverride, setPairedOverride] = useState<boolean | null>(IS_MOCK ? false : null)
@@ -139,7 +141,7 @@ function Shell() {
                 onClick={() => setScreen({ name: n.name } as Screen)}
                 className={railBtn(screen.name === n.name)}
               >
-                {n.glyph}
+                <n.Icon />
                 {n.name === 'notifications' && alertCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-warning text-[9px] font-bold text-primary-foreground">
                     {alertCount}
@@ -150,12 +152,15 @@ function Shell() {
           </nav>
         </div>
         <div className="flex flex-col items-center gap-3">
+          <button title="Bantuan" aria-label="Bantuan" onClick={() => setHelpOpen(true)} className={railBtn(helpOpen)}>
+            <IconHelp />
+          </button>
           <button
             title={dark ? 'Mode terang' : 'Mode gelap'}
             onClick={() => setDark((d) => !d)}
             className={railBtn(false)}
           >
-            {dark ? '☀' : '☾'}
+            {dark ? <IconSun /> : <IconMoon />}
           </button>
           <button
             title={sec.unlocked ? `Kontrol terbuka · kunci sekarang (${fmt(sec.secondsLeft)})` : 'Kontrol terkunci'}
@@ -209,6 +214,8 @@ function Shell() {
         </div>
       )}
 
+      {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
+
       {/* Bottom nav — mobile */}
       <nav className="glass fixed inset-x-3 bottom-3 z-40 flex items-center gap-1 rounded-3xl px-2 py-2 sm:inset-x-4 sm:bottom-4 lg:hidden">
         {NAV.map((n) => (
@@ -217,8 +224,8 @@ function Shell() {
             onClick={() => setScreen({ name: n.name } as Screen)}
             className={mobileBtn(screen.name === n.name)}
           >
-            <span className="relative text-xl leading-none">
-              {n.glyph}
+            <span className="relative leading-none">
+              <n.Icon />
               {n.name === 'notifications' && alertCount > 0 && (
                 <span className="absolute -right-2 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-warning text-[8px] font-bold text-primary-foreground">
                   {alertCount}
@@ -229,8 +236,14 @@ function Shell() {
           </button>
         ))}
         <button onClick={() => setDark((d) => !d)} className={mobileBtn(false)}>
-          <span className="text-xl leading-none">{dark ? '☀' : '☾'}</span>
+          <span className="leading-none">{dark ? <IconSun /> : <IconMoon />}</span>
           {dark ? 'Terang' : 'Gelap'}
+        </button>
+        <button onClick={() => setHelpOpen(true)} className={mobileBtn(helpOpen)}>
+          <span className="leading-none">
+            <IconHelp />
+          </span>
+          Bantuan
         </button>
         <button
           onClick={() => (sec.unlocked ? sec.lock() : sec.requirePin('membuka kontrol', () => {}))}

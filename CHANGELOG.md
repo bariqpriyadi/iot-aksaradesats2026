@@ -8,6 +8,14 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.7.0] - 2026-12-10
+### Ditambahkan
+- Tombol **Bantuan** (ikon ?) di rail kiri desktop, di atas tombol mode gelap dan kunci, juga di navigasi bawah HP.
+- Jendela Bantuan: cara membuka aplikasi (bioflok.local / hotspot alat), arti status, kontrol terkunci, tombol STOP, dan fungsi tombol SETUP. Bisa ditutup dengan ×, klik di luar, atau Esc.
+
+### Diperbaiki
+- Ikon navigasi dan mode gelap sekarang berupa SVG. Sebelumnya simbol teks (☾, ◔) tidak tampil di sebagian font Windows sehingga tombolnya terlihat kosong.
+
 ## [0.6.3] - 2026-12-10
 ### Diubah
 - Judul README: singkatan "TS" ditulis lengkap menjadi "Aksara Desa Tulung Singkip 2026".
