@@ -1,4 +1,4 @@
-# Bina Desa — Aplikasi IoT Aksara Desa TS 2026
+# IoT Bina Desa — Aksara Desa TS 2026
 
 Aplikasi web (mobile-first) untuk mengelola dan memantau perangkat IoT desa: bioflok, hidroponik, kualitas air, dan panel surya. Fiturnya meliputi data real-time, peringatan, otomatisasi, dan kontrol yang diamankan dengan PIN.
 
@@ -33,7 +33,27 @@ PIN bawaan untuk simulasi: **2468**.
 
 ## Versi
 
-Setiap commit adalah satu versi (SemVer): nomornya ada di `package.json`, catatannya di [`CHANGELOG.md`](CHANGELOG.md), dan tag git-nya `vX.Y.Z`. Versi yang sedang berjalan tampil di bawah halaman Pengaturan.
+Versi saat ini: **0.6.2**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
+
+Setiap commit adalah satu versi ([SemVer](https://semver.org/lang/id/)):
+
+1. Naikkan `version` di `package.json`:
+   - **PATCH** untuk perbaikan, teks, atau tampilan kecil;
+   - **MINOR** untuk fitur atau layar baru;
+   - **MAJOR** untuk perubahan kontrak API alat.
+2. Tambahkan entri di `CHANGELOG.md`.
+3. Tulis pesan commit dengan format `vX.Y.Z: ringkasan`, lalu isi penjelasan di body.
+4. Push. Workflow **Tag versi** otomatis memberi tag `vX.Y.Z` ke commit itu.
+
+Versi yang sedang berjalan tampil di bawah halaman Pengaturan.
+
+## Otomatisasi GitHub Actions
+
+| Workflow | Kapan jalan | Isi |
+|---|---|---|
+| `CI` (`ci.yml`) | setiap push dan PR | type-check, build demo/staging/device, uji mock ESP, simpan artifact `firmware-data` |
+| `Deploy preview` (`pages.yml`) | push ke `main` / branch kerja | terbitkan demo dan staging ke GitHub Pages |
+| `Tag versi` (`tag.yml`) | push ke `main` / branch kerja | beri tag `vX.Y.Z` ke commit berawalan `vX.Y.Z:` (commit lama: `scripts/version-tags.txt`) |
 
 ## Dokumentasi
 
@@ -50,7 +70,8 @@ Setiap commit adalah satu versi (SemVer): nomornya ada di `package.json`, catata
   - `DeviceProvider.tsx`: polling status alat dan status koneksi
 - `mock-server/server.ts`: ESP32 palsu lewat HTTP, tanpa dependensi
 - `scripts/pack-device.mjs`: mengemas build untuk LittleFS ESP32
-- `src/App.tsx`: komponen utama dan navigasi antar layar
+- `scripts/tag-versions.sh` + `scripts/version-tags.txt`: pemberian tag versi (dipakai workflow Tag versi)
+- `src/App.tsx`: komponen utama, navigasi antar layar, dan judul tab ("Home | IoT Bina Desa")
 - `src/components/Onboarding.tsx` + `src/components/onboarding/`: alur setup alat (8 langkah, stiker panduan, QR)
 - `src/components/Dashboard.tsx`, `FeatureDetail.tsx`, `Notifications.tsx`, `Settings.tsx`: layar utama
 - `src/security.tsx`: kunci PIN (PIN diperiksa oleh alat)
