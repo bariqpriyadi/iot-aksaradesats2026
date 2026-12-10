@@ -31,6 +31,10 @@ pnpm dev          # http://localhost:8443 · data simulasi, tanpa alat
 
 PIN bawaan untuk simulasi: **2468**.
 
+## Versi
+
+Setiap commit adalah satu versi (SemVer): nomornya ada di `package.json`, catatannya di [`CHANGELOG.md`](CHANGELOG.md), dan tag git-nya `vX.Y.Z`. Versi yang sedang berjalan tampil di bawah halaman Pengaturan.
+
 ## Dokumentasi
 
 - [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md): development, staging, demo, production, dan cara hosting.

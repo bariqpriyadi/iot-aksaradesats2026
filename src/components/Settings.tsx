@@ -5,6 +5,7 @@ import PinInput, { weakPinReason } from './PinInput'
 import { useSecurity, type NetConfig } from '../security'
 import { DEVICE, fmt } from './onboarding/device'
 import { useDevice } from '../api/DeviceProvider'
+import { BUILD_INFO } from '../config'
 import { ApiError } from '../api/client'
 import { IconLock, IconRouter, IconShield, IconUnlock, IconWifi } from './onboarding/Icons'
 
@@ -343,6 +344,11 @@ export default function Settings({
       >
         {!sec.unlocked && <IconLock className="h-3.5 w-3.5" />} ↺ Setup ulang alat (demo)
       </button>
+
+      <p className="text-xs text-muted-foreground">
+        IoT Bina Desa · versi {BUILD_INFO.version}
+        {BUILD_INFO.commit && ` (${BUILD_INFO.commit.slice(0, 7)})`}
+      </p>
 
       {modal === 'pin' && (
         <ChangePinModal

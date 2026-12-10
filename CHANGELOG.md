@@ -1,0 +1,69 @@
+# Changelog
+
+Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/):
+
+- **MAJOR (1.0.0):** perubahan besar yang tidak kompatibel, misalnya kontrak API alat berubah.
+- **MINOR (0.x.0):** fitur atau layar baru.
+- **PATCH (0.0.x):** perbaikan bug, teks, atau tampilan kecil.
+
+Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
+
+## [0.6.0] - 2026-12-10
+### Ditambahkan
+- Penomoran versi: `package.json`, CHANGELOG ini, dan tag git di setiap rilis.
+- Versi aplikasi tampil di bawah halaman Pengaturan.
+
+## [0.5.3] - 2026-12-10
+### Diubah
+- Footer setup: logo LPPM ITERA lalu KKN ITERA di kanan logo ITERA.
+- Bina Desa paling kanan, tampil dengan lambang dan tulisan (tidak dipotong).
+- Semua logo dalam satu baris; info WiFi alat pindah ke bawahnya.
+
+## [0.5.2] - 2026-12-10
+### Diubah
+- Judul tab menjadi "IoT Bina Desa"; setelah setup, judulnya mengikuti halaman ("Home | IoT Bina Desa", dan seterusnya).
+
+## [0.5.1] - 2026-12-10
+### Diubah
+- KM ITERA dipindah ke paling kanan di footer; logo ITERA dan Bina Desa ditambahkan.
+
+## [0.5.0] - 2026-12-10
+### Ditambahkan
+- Footer logo di halaman setup.
+- PIN dua langkah: "Masukkan PIN baru", lalu "Ulangi PIN".
+### Dihapus
+- Penanda "Mode setup mm:ss" di pojok kanan atas.
+- Kartu "WiFi alat" di samping.
+- Label "Beranda · bioflok.local".
+
+## [0.4.0] - 2026-12-10
+### Ditambahkan
+- Popup password saat memilih WiFi, seperti di HP.
+### Dihapus
+- Daftar langkah di samping dan bar "Langkah x dari 8".
+
+## [0.3.1] - 2026-12-10
+### Diubah
+- Teks abu-abu di langkah pilih WiFi dihapus.
+### Diperbaiki
+- "Simpan PIN" di onboarding gagal dengan pesan "PIN diperlukan".
+
+## [0.3.0] - 2026-12-10
+### Ditambahkan
+- Preview publik di GitHub Pages (demo dan staging).
+- `vercel.json`.
+
+## [0.2.1] - 2026-12-10
+### Ditambahkan
+- Dokumen kontrak API (`docs/API.md`) dan panduan lingkungan (`docs/ENVIRONMENTS.md`).
+- CI di GitHub Actions.
+
+## [0.2.0] - 2026-12-10
+### Ditambahkan
+- Lapisan data: sumber simulasi dan alat (ESP32).
+- Lingkungan development, staging, demo, dan production.
+- Mock server ESP32.
+
+## [0.1.0] - 2026-12-10
+### Ditambahkan
+- Aplikasi Bina Desa dari ekspor Figma Make.
