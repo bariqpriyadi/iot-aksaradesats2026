@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - name: Build demo, staging, device
+        env:
+          VITE_COMMIT: ${{ github.sha }}
+        run: |
+          pnpm build:demo
+          pnpm build:staging
+          pnpm build:device
+      - name: Smoke test mock ESP serving the device build
+        run: |
+          node mock-server/server.ts --serve firmware-data --port 8787 &
+          sleep 2
+          curl -fsS http://localhost:8787/api/status > /dev/null
+          curl -fsS --compressed http://localhost:8787/ | grep -q '<div id="root">'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-data-${{ github.sha }}
+          path: firmware-data/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-demo-staging-${{ github.sha }}
+          path: |
+            dist-demo/
+            dist-staging/
