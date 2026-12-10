@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { FEATURE_MAP, SPARK, type FeatureId, type TabId } from '../data'
+import { ACTUATORS, FEATURE_MAP, type FeatureId, type Level, type TabId } from '../data'
+import { useDevice } from '../api/DeviceProvider'
+import { api, ApiError } from '../api/client'
+import type { FeatureHistory, FeatureStatus, Readings } from '../api/types'
 import { Card, Gauge, Label, Portal, Sparkline, StatusBadge, StatusDot, Toggle } from './ui'
 import { useSecurity } from '../security'
 import { IconLock } from './onboarding/Icons'
@@ -53,10 +56,28 @@ function LockedTab({ onUnlock }: { onUnlock: () => void }) {
   )
 }
 
+// ---- live data helpers ----
+/** Live status of one feature; falls back to the static design data until the first poll. */
+function useFeature(id: FeatureId) {
+  const device = useDevice()
+  const live = device.feature(id)
+  const f = FEATURE_MAP[id]
+  return {
+    online: live?.online ?? f.online,
+    level: live?.level ?? f.level,
+    readings: live?.readings ?? ({} as Readings),
+    actuators: live?.actuators ?? ACTUATORS[id].map(() => false),
+    live,
+  }
+}
+
+const num = (v: number | undefined, d = 1) => (v === undefined ? '—' : v.toFixed(d))
+
 // ---- per-feature monitoring content ----
 function Monitoring({ id }: { id: FeatureId }) {
   const f = FEATURE_MAP[id]
-  if (!f.online) {
+  const { online } = useFeature(id)
+  if (!online) {
     return (
       <Card className="flex flex-col items-center gap-3 py-20 text-center">
         <StatusDot level="offline" />
@@ -76,6 +97,13 @@ function Monitoring({ id }: { id: FeatureId }) {
 
 function AirMonitoring() {
   const [kolam, setKolam] = useState<1 | 2>(1)
+  const { readings: r, actuators } = useFeature('air')
+  const ph = r[`ph${kolam}`] ?? (kolam === 1 ? 6.4 : 7.2)
+  const tds = r[`tds${kolam}`] ?? (kolam === 1 ? 600 : 540)
+  const phLevel: Level = ph < 6.5 || ph > 8 ? 'warning' : 'normal'
+  const tdsLevel: Level = tds > 580 ? 'warning' : 'normal'
+  const valveOpen = actuators[kolam - 1]
+  const pumpOn = actuators[2]
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
@@ -96,25 +124,25 @@ function AirMonitoring() {
       </div>
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="p-6">
-          <Gauge value={kolam === 1 ? 6.4 : 7.2} min={6} max={8.5} unit="pH" label="Keasaman air" level={kolam === 1 ? 'warning' : 'normal'} />
+          <Gauge value={ph} min={6} max={8.5} unit="pH" label="Keasaman air" level={phLevel} />
         </Card>
         <Card className="p-6">
-          <Gauge value={kolam === 1 ? 600 : 540} min={200} max={800} unit="ppm" label="TDS terlarut" level={kolam === 1 ? 'warning' : 'normal'} />
+          <Gauge value={tds} min={200} max={800} unit="ppm" label="TDS terlarut" level={tdsLevel} />
         </Card>
         <Card className="p-6">
-          <Gauge value={28.3} min={24} max={32} unit="°C" label="Suhu air" level="normal" />
+          <Gauge value={r.suhu ?? 28.3} min={24} max={32} unit="°C" label="Suhu air" level="normal" />
         </Card>
       </div>
       <Card className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <Label>Aktuator</Label>
-          <StatusBadge level="normal" text="Idle" />
+          <StatusBadge level="normal" text={valveOpen || pumpOn ? 'Bekerja' : 'Idle'} />
         </div>
-        <Row name="Valve ganti air" meta="Kolam aktif · normally closed">
-          <StatusBadge level="offline" text="Tertutup" />
+        <Row name="Valve ganti air" meta={`Kolam ${kolam} · normally closed`}>
+          <StatusBadge level={valveOpen ? 'normal' : 'offline'} text={valveOpen ? 'Terbuka' : 'Tertutup'} />
         </Row>
-        <Row name="Pompa sirkulasi" meta="Aliran 12 L/min">
-          <StatusBadge level="normal" text="Aktif" />
+        <Row name="Pompa sirkulasi" meta={pumpOn ? `Aliran ${num(r.flow)} L/min` : 'Tidak mengalir'}>
+          <StatusBadge level={pumpOn ? 'normal' : 'offline'} text={pumpOn ? 'Aktif' : 'Mati'} />
         </Row>
       </Card>
     </div>
@@ -122,19 +150,25 @@ function AirMonitoring() {
 }
 
 function BioflokMonitoring() {
+  const { readings: r, actuators } = useFeature('bioflok')
+  const day = r.cycleDay ?? 2
+  const days = r.cycleDays ?? 3
+  const valve = (i: number) => (
+    <StatusBadge level={actuators[i] ? 'normal' : 'offline'} text={actuators[i] ? 'Buka' : 'Tutup'} />
+  )
   return (
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card className="p-6">
           <Label>Siklus fermentasi</Label>
           <div className="mt-4 flex items-end gap-3">
-            <span className="font-display text-6xl leading-none">Hari 2</span>
-            <span className="mb-1 text-sm text-muted-foreground">/ 3 hari</span>
+            <span className="font-display text-6xl leading-none">Hari {day}</span>
+            <span className="mb-1 text-sm text-muted-foreground">/ {days} hari</span>
           </div>
           <div className="mt-5 flex gap-2">
-            {[1, 2, 3].map((d) => (
+            {Array.from({ length: days }, (_, i) => i + 1).map((d) => (
               <div key={d} className="flex-1">
-                <div className={`h-2 rounded-full ${d <= 2 ? 'bg-primary' : 'bg-border'}`} />
+                <div className={`h-2 rounded-full ${d <= day ? 'bg-primary' : 'bg-border'}`} />
                 <div className="mt-1.5 text-[11px] text-muted-foreground">Hari {d}</div>
               </div>
             ))}
@@ -150,9 +184,11 @@ function BioflokMonitoring() {
             <span className="text-lg font-medium">Fermentasi sehat</span>
           </div>
           <div className="mt-4 space-y-1 text-sm text-muted-foreground">
-            <div>Suhu tabung · 30.1 °C</div>
+            <div>Suhu tabung · {num(r.tankTemp ?? 30.1)} °C</div>
             <div>Aerasi · aktif</div>
-            <div>Volume · 18 / 20 L</div>
+            <div>
+              Volume · {r.volume ?? 18} / {r.volumeMax ?? 20} L
+            </div>
           </div>
         </Card>
       </div>
@@ -161,17 +197,17 @@ function BioflokMonitoring() {
           <Label>Aktuator</Label>
           <StatusBadge level="normal" text="Otomatis" />
         </div>
-        <Row name="Motor stepper — keran dosis" meta="Posisi saat ini · Tertutup (0°)">
+        <Row name="Motor stepper — keran dosis" meta={`Posisi saat ini · ${actuators[0] ? 'Terbuka' : 'Tertutup (0°)'}`}>
           <span className="text-sm text-muted-foreground">3 posisi keran</span>
         </Row>
         <Row name="Solenoid valve 1" meta="Jalur molase">
-          <StatusBadge level="offline" text="Tutup" />
+          {valve(1)}
         </Row>
         <Row name="Solenoid valve 2" meta="Jalur probiotik">
-          <StatusBadge level="offline" text="Tutup" />
+          {valve(2)}
         </Row>
         <Row name="Solenoid valve 3" meta="Jalur air">
-          <StatusBadge level="normal" text="Buka" />
+          {valve(3)}
         </Row>
       </Card>
     </div>
@@ -179,11 +215,15 @@ function BioflokMonitoring() {
 }
 
 function HidroMonitoring() {
+  const { readings: r, actuators } = useFeature('hidroponik')
+  const on = actuators[0] ?? true
+  const mins = r.onMinutesToday ?? 380
+  const next = r.nextSwitchSec ?? 432
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
       <Card className="flex flex-col items-center justify-center gap-4 p-8">
-        <StatusDot level="normal" animate />
-        <span className="font-display text-4xl">Pompa ON</span>
+        <StatusDot level={on ? 'normal' : 'offline'} animate={on} />
+        <span className="font-display text-4xl">Pompa {on ? 'ON' : 'OFF'}</span>
         <p className="text-center text-sm text-muted-foreground">
           Sirkulasi nutrisi berjalan normal. Interval siklus 15 menit hidup / 15 menit mati.
         </p>
@@ -194,13 +234,17 @@ function HidroMonitoring() {
           <StatusBadge level="normal" />
         </div>
         <Row name="Debit pompa" meta="Terukur di jalur utama">
-          <span className="text-sm">8.4 L/min</span>
+          <span className="text-sm">{num(r.flow ?? 8.4)} L/min</span>
         </Row>
         <Row name="Waktu aktif hari ini" meta="Akumulasi">
-          <span className="text-sm">6j 20m</span>
+          <span className="text-sm">
+            {Math.floor(mins / 60)}j {mins % 60}m
+          </span>
         </Row>
-        <Row name="Siklus berikutnya" meta="Mati otomatis">
-          <span className="text-sm">dalam 07:12</span>
+        <Row name="Siklus berikutnya" meta={on ? 'Mati otomatis' : 'Nyala otomatis'}>
+          <span className="text-sm tabular-nums">
+            dalam {String(Math.floor(next / 60)).padStart(2, '0')}:{String(next % 60).padStart(2, '0')}
+          </span>
         </Row>
       </Card>
     </div>
@@ -208,6 +252,8 @@ function HidroMonitoring() {
 }
 
 function SuryaMonitoring() {
+  const { readings: r } = useFeature('surya')
+  const battery = Math.round(r.battery ?? 78)
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Card className="p-6">
@@ -230,10 +276,10 @@ function SuryaMonitoring() {
         <div className="mt-6">
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Kapasitas aki</span>
-            <span className="">78%</span>
+            <span className="">{battery}%</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
-            <div className="h-full rounded-full bg-normal" style={{ width: '78%' }} />
+            <div className="h-full rounded-full bg-normal" style={{ width: `${battery}%` }} />
           </div>
         </div>
       </Card>
@@ -257,28 +303,40 @@ function SuryaMonitoring() {
   )
 }
 
-// ---- Manual + Automation shared per-feature actuator lists ----
-const ACTUATORS: Record<FeatureId, string[]> = {
-  bioflok: ['Motor stepper (keran dosis)', 'Solenoid valve 1', 'Solenoid valve 2', 'Solenoid valve 3'],
-  air: ['Valve ganti air Kolam 1', 'Valve ganti air Kolam 2', 'Pompa sirkulasi'],
-  hidroponik: ['Pompa nutrisi'],
-  surya: ['Sakelar sumber (Aki / Adaptor)'],
-}
-
 function Manual({ id }: { id: FeatureId }) {
-  const [states, setStates] = useState<boolean[]>(ACTUATORS[id].map(() => false))
-  const [stopped, setStopped] = useState(false)
+  const device = useDevice()
+  const { live, actuators: states } = useFeature(id)
+  const stopped = live?.stopped ?? false
+  const [busy, setBusy] = useState<number | 'stop' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const run = async (key: number | 'stop', call: () => Promise<FeatureStatus>) => {
+    setBusy(key)
+    setError(null)
+    try {
+      device.applyFeature(await call())
+    } catch (e) {
+      setError(e instanceof ApiError && e.message ? e.message : 'Perintah tidak sampai ke alat. Coba lagi.')
+    } finally {
+      setBusy(null)
+    }
+  }
+  const setStopped = (v: boolean) => run('stop', () => api.setStopped(id, v))
+
   return (
     <div className="space-y-6">
+      {error && (
+        <div className="rounded-xl border border-alert/30 bg-alert/10 px-4 py-3 text-sm text-foreground">{error}</div>
+      )}
       <Card className="p-6">
         <Label>Kontrol aktuator</Label>
         <div className="mt-2">
           {ACTUATORS[id].map((a, i) => (
-            <Row key={a} name={a} meta={states[i] ? 'aktif' : 'nonaktif'}>
+            <Row key={a} name={a} meta={busy === i ? 'mengirim…' : states[i] ? 'aktif' : 'nonaktif'}>
               <Toggle
                 on={!stopped && states[i]}
-                disabled={stopped}
-                onChange={(v) => setStates((s) => s.map((x, j) => (j === i ? v : x)))}
+                disabled={stopped || busy !== null}
+                onChange={(v) => run(i, () => api.setActuator(id, i, v))}
               />
             </Row>
           ))}
@@ -297,6 +355,7 @@ function Manual({ id }: { id: FeatureId }) {
           {!stopped ? (
             <button
               onClick={() => setStopped(true)}
+              disabled={busy !== null}
               className="rounded-lg bg-alert px-6 py-3 text-sm font-bold uppercase tracking-wider text-primary-foreground hover:bg-alert/90"
             >
               STOP
@@ -304,6 +363,7 @@ function Manual({ id }: { id: FeatureId }) {
           ) : (
             <button
               onClick={() => setStopped(false)}
+              disabled={busy !== null}
               className="rounded-lg border border-alert px-6 py-3 text-sm font-medium text-alert hover:bg-alert/10"
             >
               Reset
@@ -957,9 +1017,34 @@ function Automation({ id }: { id: FeatureId }) {
 }
 
 function History({ id }: { id: FeatureId }) {
-  // Solar (offline / newly-installed) demonstrates the empty state
-  const empty = id === 'surya'
-  if (empty) {
+  const [data, setData] = useState<FeatureHistory | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let alive = true
+    setData(null)
+    setFailed(false)
+    api
+      .history(id)
+      .then((h) => alive && setData(h))
+      .catch(() => alive && setFailed(true))
+    return () => {
+      alive = false
+    }
+  }, [id])
+
+  if (failed) {
+    return (
+      <Card className="flex flex-col items-center gap-3 py-20 text-center">
+        <h3 className="font-display text-xl">Riwayat tidak bisa dimuat</h3>
+        <p className="max-w-sm text-sm text-muted-foreground">Alat tidak menjawab. Periksa koneksi lalu buka tab ini lagi.</p>
+      </Card>
+    )
+  }
+  if (!data) {
+    return <Card className="py-20 text-center text-sm text-muted-foreground">Memuat riwayat…</Card>
+  }
+  // A unit that is offline or newly installed has no history yet: empty state.
+  if (data.series.length === 0 && data.logs.length === 0) {
     return (
       <Card className="flex flex-col items-center gap-3 py-20 text-center">
         <div className="grid h-14 w-14 place-items-center rounded-full bg-muted text-2xl text-muted-foreground">
@@ -972,14 +1057,8 @@ function History({ id }: { id: FeatureId }) {
       </Card>
     )
   }
-  const spark = id === 'air' ? SPARK.ph : id === 'bioflok' ? SPARK.suhu : SPARK.do
-  const logs = [
-    ['10:24', 'pH turun ke 6.4', 'warning'],
-    ['09:00', 'Dosis otomatis dijalankan', 'normal'],
-    ['06:00', 'Siklus dimulai', 'normal'],
-    ['21:30', 'Valve sirkulasi ditutup', 'normal'],
-    ['18:40', 'Solenoid 2 lambat merespons', 'warning'],
-  ] as const
+  const spark = data.series
+  const logs = data.logs.map((l) => [l.time, l.msg, l.level] as const)
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
       <Card className="p-6">
@@ -1015,9 +1094,17 @@ export default function FeatureDetail({
   initialTab?: TabId
   onBack: () => void
 }) {
-  const f = FEATURE_MAP[id]
+  const meta = FEATURE_MAP[id]
+  const device = useDevice()
+  const { online, live } = useFeature(id)
+  const f = { ...meta, online }
   const [tab, setTab] = useState<TabId>(initialTab)
-  const [mode, setMode] = useState<'manual' | 'otomatis'>('otomatis')
+  const mode = live?.mode ?? 'otomatis'
+  const setMode = (m: 'manual' | 'otomatis') =>
+    api
+      .setMode(id, m)
+      .then(device.applyFeature)
+      .catch(() => undefined)
   const { unlocked, requirePin } = useSecurity()
 
   const tabReason: Partial<Record<TabId, string>> = {

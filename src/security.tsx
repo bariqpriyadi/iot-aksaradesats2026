@@ -3,19 +3,20 @@ import PinInput from './components/PinInput'
 import { Portal } from './components/ui'
 import { IconLock } from './components/onboarding/Icons'
 import { DEVICE, fmt } from './components/onboarding/device'
+import { api } from './api/client'
+import { useDevice } from './api/DeviceProvider'
+import { IS_MOCK } from './config'
 
 /*
  * Control lock. Everything that changes the device (actuators, mode, schedules,
  * network, PIN) goes through requirePin(); monitoring stays open.
  *
- * NOTE: this is the UI half only. On the real ESP32 every control endpoint must
- * verify the PIN/session token server-side, otherwise the API could be called
- * directly. The lockout counter must also live on the device.
+ * The PIN is checked by the device (POST /api/auth/unlock), which also keeps the
+ * lockout counter and answers with a session token. Every control endpoint
+ * verifies that token server-side. In mock builds the simulator plays the device.
  */
 
-const SESSION_SECONDS = 5 * 60
 const MAX_ATTEMPTS = 5
-const DEFAULT_PIN = '2468'
 
 type Pending = { reason: string; action: () => void }
 
@@ -24,7 +25,7 @@ type Security = {
   secondsLeft: number
   requirePin: (reason: string, action: () => void) => void
   lock: () => void
-  setPin: (pin: string) => void
+  setPin: (pin: string) => Promise<void>
   isDefaultPin: boolean
 }
 
@@ -37,12 +38,12 @@ export function useSecurity() {
 }
 
 export function SecurityProvider({ children }: { children: ReactNode }) {
-  const [pin, setPinState] = useState(DEFAULT_PIN)
+  const device = useDevice()
+  const [defaultPinOverride, setDefaultPinOverride] = useState<boolean | null>(null)
   const [until, setUntil] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const [pending, setPending] = useState<Pending | null>(null)
-  const [fails, setFails] = useState(0)
-  const [lockouts, setLockouts] = useState(0)
+  const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS)
   const [blockedUntil, setBlockedUntil] = useState<number | null>(null)
 
   const unlocked = until !== null && until > now
@@ -62,8 +63,8 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
   const requirePin = useCallback(
     (reason: string, action: () => void) => {
       if (until && until > Date.now()) {
-        // Activity extends the session.
-        setUntil(Date.now() + SESSION_SECONDS * 1000)
+        // Activity extends the session (the device extends its token the same way).
+        setUntil((u) => (u ? Math.max(u, Date.now() + 5 * 60 * 1000) : u))
         action()
         return
       }
@@ -72,27 +73,26 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
     [until],
   )
 
-  const tryPin = (entered: string) => {
-    if (entered === pin) {
-      setFails(0)
-      setLockouts(0)
-      const t = Date.now()
-      setNow(t)
-      setUntil(t + SESSION_SECONDS * 1000)
+  const tryPin = async (entered: string): Promise<boolean> => {
+    let r
+    try {
+      r = await api.unlock(entered)
+    } catch {
+      // Device unreachable: keep the dialog open, the banner explains why.
+      return false
+    }
+    const t = Date.now()
+    setNow(t)
+    if (r.ok) {
+      setAttemptsLeft(MAX_ATTEMPTS)
+      setUntil(t + r.expiresIn * 1000)
       const p = pending
       setPending(null)
       p?.action()
       return true
     }
-    const f = fails + 1
-    if (f >= MAX_ATTEMPTS) {
-      // 1 min, 2 min, 4 min … so guessing all 10 000 PINs takes weeks.
-      const t = Date.now()
-      setNow(t)
-      setBlockedUntil(t + 60_000 * 2 ** lockouts)
-      setLockouts((l) => l + 1)
-      setFails(0)
-    } else setFails(f)
+    setAttemptsLeft(r.attemptsLeft || MAX_ATTEMPTS)
+    if (r.retryAfter > 0) setBlockedUntil(t + r.retryAfter * 1000)
     return false
   }
 
@@ -100,12 +100,16 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
     unlocked,
     secondsLeft,
     requirePin,
-    lock: () => setUntil(null),
-    setPin: (p) => {
-      setPinState(p)
+    lock: () => {
       setUntil(null)
+      void api.lock()
     },
-    isDefaultPin: pin === DEFAULT_PIN,
+    setPin: async (p) => {
+      await api.changePin(p)
+      setUntil(null)
+      setDefaultPinOverride(false)
+    },
+    isDefaultPin: defaultPinOverride ?? device.info?.defaultPin ?? false,
   }
 
   return (
@@ -114,9 +118,9 @@ export function SecurityProvider({ children }: { children: ReactNode }) {
       {pending && (
         <PinModal
           reason={pending.reason}
-          attemptsLeft={MAX_ATTEMPTS - fails}
+          attemptsLeft={attemptsLeft}
           blockedLeft={blockedLeft}
-          showDemoHint={pin === DEFAULT_PIN}
+          showDemoHint={IS_MOCK && value.isDefaultPin}
           onTry={tryPin}
           onClose={() => setPending(null)}
         />
@@ -137,17 +141,22 @@ function PinModal({
   attemptsLeft: number
   blockedLeft: number
   showDemoHint: boolean
-  onTry: (pin: string) => boolean
+  onTry: (pin: string) => Promise<boolean>
   onClose: () => void
 }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
 
-  const change = (v: string) => {
+  const [checking, setChecking] = useState(false)
+
+  const change = async (v: string) => {
+    if (checking) return
     setError(false)
     setValue(v)
     if (v.length === 4) {
-      const ok = onTry(v)
+      setChecking(true)
+      const ok = await onTry(v)
+      setChecking(false)
       if (!ok) {
         setError(true)
         setValue('')
@@ -189,7 +198,9 @@ function PinModal({
             <div className="mt-6">
               <PinInput id="pin-unlock" label="PIN 4 angka" value={value} onChange={change} error={error} autoFocus />
               <p className={`mt-3 min-h-5 text-sm ${error ? 'text-alert' : 'text-muted-foreground'}`}>
-                {error
+                {checking
+                  ? 'Memeriksa PIN di alat…'
+                  : error
                   ? `PIN salah. Sisa ${attemptsLeft} percobaan sebelum dikunci sementara.`
                   : 'Kontrol tetap terbuka 5 menit, lalu terkunci sendiri.'}
               </p>

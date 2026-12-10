@@ -1,8 +1,12 @@
 node_modules/
 dist/
+dist-*/
+firmware-data/
 build/
 .cache/
-.env*
+# Mode files (.env.<mode>) hold no secrets and are committed; local overrides are not.
+.env.local
+.env.*.local
 .vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo

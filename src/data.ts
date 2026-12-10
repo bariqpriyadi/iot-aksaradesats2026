@@ -113,3 +113,12 @@ export const SPARK = {
   suhu: [27.8, 27.9, 28.0, 28.2, 28.1, 28.3, 28.2, 28.4, 28.3],
   do: [6.2, 6.1, 6.0, 6.1, 5.9, 5.8, 5.9, 6.0, 6.1],
 }
+
+// Actuator names per feature. The order is the index used by the device API
+// (POST /api/features/:id/actuators/:index).
+export const ACTUATORS: Record<FeatureId, string[]> = {
+  bioflok: ['Motor stepper (keran dosis)', 'Solenoid valve 1', 'Solenoid valve 2', 'Solenoid valve 3'],
+  air: ['Valve ganti air Kolam 1', 'Valve ganti air Kolam 2', 'Pompa sirkulasi'],
+  hidroponik: ['Pompa nutrisi'],
+  surya: ['Sakelar sumber (Aki / Adaptor)'],
+}

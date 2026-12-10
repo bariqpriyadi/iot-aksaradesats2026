@@ -1,4 +1,5 @@
 import { ALERTS, FEATURE_MAP, type FeatureId } from '../data'
+import { useDevice } from '../api/DeviceProvider'
 import { Card, Label, StatusBadge } from './ui'
 
 export default function Notifications({
@@ -6,6 +7,7 @@ export default function Notifications({
 }: {
   onOpen: (id: FeatureId) => void
 }) {
+  const alerts = useDevice().status?.alerts ?? ALERTS
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
@@ -16,7 +18,10 @@ export default function Notifications({
         </p>
       </div>
       <div className="space-y-3">
-        {ALERTS.map((a) => {
+        {alerts.length === 0 && (
+          <Card className="p-8 text-center text-sm text-muted-foreground">Tidak ada notifikasi. Semua kondisi normal.</Card>
+        )}
+        {alerts.map((a) => {
           const f = FEATURE_MAP[a.feature]
           return (
             <button key={a.id} onClick={() => onOpen(a.feature)} className="block w-full text-left">

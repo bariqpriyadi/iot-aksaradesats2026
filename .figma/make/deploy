@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-pnpm run build
-figma make deploy --build-dir dist
+# Hosted outside the ESP, so publish the simulation build.
+pnpm run build:demo
+figma make deploy --build-dir dist-demo

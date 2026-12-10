@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ALERTS, type FeatureId, type Screen } from './data'
+import type { FeatureId, Screen } from './data'
 import Dashboard from './components/Dashboard'
 import FeatureDetail from './components/FeatureDetail'
 import Notifications from './components/Notifications'
@@ -9,6 +9,10 @@ import binaDesaLogo from './assets/bina-desa-logo.webp'
 import { DEFAULT_NET, SecurityProvider, useSecurity, type NetConfig } from './security'
 import { IconLock, IconUnlock } from './components/onboarding/Icons'
 import { DEVICE, fmt } from './components/onboarding/device'
+import EnvBadge from './components/EnvBadge'
+import { DeviceProvider, useDevice } from './api/DeviceProvider'
+import { api } from './api/client'
+import { IS_MOCK } from './config'
 
 const NAV: { name: Screen['name']; label: string; glyph: string }[] = [
   { name: 'dashboard', label: 'Dashboard', glyph: '⌂' },
@@ -18,20 +22,54 @@ const NAV: { name: Screen['name']; label: string; glyph: string }[] = [
 
 export default function App() {
   return (
-    <SecurityProvider>
-      <Shell />
-    </SecurityProvider>
+    <DeviceProvider>
+      <SecurityProvider>
+        <Shell />
+        <EnvBadge />
+      </SecurityProvider>
+    </DeviceProvider>
   )
 }
 
 function Shell() {
   const sec = useSecurity()
+  const device = useDevice()
   const [net, setNet] = useState<NetConfig>(DEFAULT_NET)
-  const [paired, setPaired] = useState(false)
+  // Mock builds always start at onboarding, like the Figma prototype. On the real
+  // device, onboarding shows only while the unit is in setup mode.
+  const [pairedOverride, setPairedOverride] = useState<boolean | null>(IS_MOCK ? false : null)
+  const paired = pairedOverride ?? (device.info ? !device.info.setupMode : true)
   const [screen, setScreen] = useState<Screen>({ name: 'dashboard' })
   const [dark, setDark] = useState(false)
-  // Global LAN reachability — flip to false to preview the router-down fallback.
-  const [lanUp] = useState(true)
+  // Device reachability: false after two missed polls → router-down banner.
+  const lanUp = device.connected
+  const alertCount = device.status?.alerts.length ?? 0
+
+  // Keep the local network view in step with the device.
+  useEffect(() => {
+    if (!paired) return
+    api
+      .network()
+      .then((n) =>
+        setNet((cur) => ({
+          ...cur,
+          mode: n.mode,
+          ssid: n.ssid,
+          apOn: n.apOn,
+          // The device never sends the password itself, only whether it is still the sticker one.
+          apPass: n.apPassIsDefault ? DEVICE.hotspotPass : cur.apPass !== DEVICE.hotspotPass ? cur.apPass : '(diganti)',
+        })),
+      )
+      .catch(() => undefined)
+  }, [paired])
+
+  const changeNet = (next: NetConfig) => {
+    const patch: { apOn?: boolean; apPass?: string } = {}
+    if (next.apOn !== net.apOn) patch.apOn = next.apOn
+    if (next.apPass !== net.apPass) patch.apPass = next.apPass
+    setNet(next)
+    if (Object.keys(patch).length) api.updateNetwork(patch).catch(() => setNet(net))
+  }
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -40,10 +78,14 @@ function Shell() {
   if (!paired) {
     return (
       <Onboarding
-        onDone={(cfg) => {
+        onDone={(cfg, setup) => {
           setNet(cfg)
-          setPaired(true)
+          setPairedOverride(true)
           setScreen({ name: 'dashboard' })
+          api
+            .completeSetup({ pin: setup.pin, mode: cfg.mode, ssid: cfg.ssid, name: setup.name })
+            .then(() => device.refresh())
+            .catch(() => undefined)
         }}
       />
     )
@@ -80,9 +122,9 @@ function Shell() {
                 className={railBtn(screen.name === n.name)}
               >
                 {n.glyph}
-                {n.name === 'notifications' && ALERTS.length > 0 && (
+                {n.name === 'notifications' && alertCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-warning text-[9px] font-bold text-primary-foreground">
-                    {ALERTS.length}
+                    {alertCount}
                   </span>
                 )}
               </button>
@@ -130,7 +172,7 @@ function Shell() {
             />
           )}
           {screen.name === 'notifications' && <Notifications onOpen={openFeature} />}
-          {screen.name === 'settings' && <Settings onReset={() => setPaired(false)} net={net} onNetChange={setNet} />}
+          {screen.name === 'settings' && <Settings onReset={() => setPairedOverride(false)} net={net} onNetChange={changeNet} />}
         </div>
       </main>
 
@@ -159,9 +201,9 @@ function Shell() {
           >
             <span className="relative text-xl leading-none">
               {n.glyph}
-              {n.name === 'notifications' && ALERTS.length > 0 && (
+              {n.name === 'notifications' && alertCount > 0 && (
                 <span className="absolute -right-2 -top-1 grid h-3.5 w-3.5 place-items-center rounded-full bg-warning text-[8px] font-bold text-primary-foreground">
-                  {ALERTS.length}
+                  {alertCount}
                 </span>
               )}
             </span>

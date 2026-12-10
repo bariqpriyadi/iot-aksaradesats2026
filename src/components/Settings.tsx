@@ -4,6 +4,8 @@ import { Card, Label, Portal, StatusDot, Toggle } from './ui'
 import PinInput, { weakPinReason } from './PinInput'
 import { useSecurity, type NetConfig } from '../security'
 import { DEVICE, fmt } from './onboarding/device'
+import { useDevice } from '../api/DeviceProvider'
+import { ApiError } from '../api/client'
 import { IconLock, IconRouter, IconShield, IconUnlock, IconWifi } from './onboarding/Icons'
 
 function Row({ title, desc, children }: { title: ReactNode; desc: ReactNode; children?: ReactNode }) {
@@ -141,6 +143,8 @@ export default function Settings({
   onNetChange: (n: NetConfig) => void
 }) {
   const sec = useSecurity()
+  const device = useDevice()
+  const devices = FEATURES.map((f) => ({ ...f, online: device.feature(f.id)?.online ?? f.online }))
   const [confirming, setConfirming] = useState<string | null>(null)
   const [modal, setModal] = useState<'pin' | 'ap' | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
@@ -286,7 +290,7 @@ export default function Settings({
       <Card className="p-6">
         <Label>Daftar alat</Label>
         <div className="mt-2">
-          {FEATURES.map((f) => (
+          {devices.map((f) => (
             <div key={f.id} className="flex items-center justify-between gap-3 border-b border-hairline py-4 last:border-0">
               <div className="flex items-center gap-3">
                 <StatusDot level={f.online ? 'normal' : 'offline'} />
@@ -343,10 +347,19 @@ export default function Settings({
       {modal === 'pin' && (
         <ChangePinModal
           onClose={() => setModal(null)}
-          onSave={(p) => {
-            sec.setPin(p)
-            setModal(null)
-            flash('PIN baru tersimpan. Kontrol dikunci, gunakan PIN baru untuk membuka.')
+          onSave={async (p) => {
+            try {
+              await sec.setPin(p)
+              setModal(null)
+              flash('PIN baru tersimpan. Kontrol dikunci, gunakan PIN baru untuk membuka.')
+            } catch (e) {
+              setModal(null)
+              flash(
+                e instanceof ApiError && e.message
+                  ? `PIN tidak tersimpan: ${e.message}`
+                  : 'PIN tidak tersimpan: alat tidak menjawab. Coba lagi.',
+              )
+            }
           }}
         />
       )}

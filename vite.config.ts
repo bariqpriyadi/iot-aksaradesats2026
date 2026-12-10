@@ -4,11 +4,17 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import packageJson from './package.json'
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  // Shown in the DEV/STAGING badge tooltip. CI also sets VITE_COMMIT.
+  process.env.VITE_APP_VERSION ??= packageJson.version
+  // `pnpm dev:esp` forwards /api to a device: the mock server by default, or a real
+  // ESP32 with DEVICE_URL=http://bioflok.local pnpm dev:esp
+  const deviceUrl = process.env.DEVICE_URL || 'http://localhost:8787'
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
@@ -34,6 +40,7 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       watch: { ignored: ['**/.figma/**'] },
+      proxy: mode === 'esp' ? { '/api': { target: deviceUrl, changeOrigin: true } } : undefined,
     },
     preview: {
       host: '0.0.0.0',

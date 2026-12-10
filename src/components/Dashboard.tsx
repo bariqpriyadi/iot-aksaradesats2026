@@ -1,4 +1,6 @@
 import { ALERTS, FEATURES, type FeatureId } from '../data'
+import { useDevice } from '../api/DeviceProvider'
+import { DEVICE } from './onboarding/device'
 import { Card, Label, StatusBadge, StatusDot } from './ui'
 
 export default function Dashboard({
@@ -8,15 +10,27 @@ export default function Dashboard({
   onOpen: (id: FeatureId) => void
   onNotifications: () => void
 }) {
-  const active = ALERTS.length
+  const device = useDevice()
+  const status = device.status
+  // Live values when the device has answered; the design's static data until then.
+  const features = FEATURES.map((f) => {
+    const live = status?.features.find((x) => x.id === f.id)
+    return live ? { ...f, online: live.online, level: live.level, keyStat: live.keyStat } : f
+  })
+  const active = (status?.alerts ?? ALERTS).length
+  const onlineCount = features.filter((f) => f.online).length
+  const syncTime = device.lastSync
+    ? device.lastSync.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':')
+    : '—'
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Label>Beranda · bioflok.local</Label>
+          <Label>Beranda · {device.info?.host ?? DEVICE.host}</Label>
           <h1 className="mt-2 font-display text-4xl leading-tight">Selamat pagi, Tambak A</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            3 dari 4 alat online · terakhir tersinkron 10:26
+            {onlineCount} dari {features.length} alat online ·{' '}
+            {device.connected ? `terakhir tersinkron ${syncTime}` : 'alat tidak menjawab'}
           </p>
         </div>
         {active > 0 && (
@@ -33,7 +47,7 @@ export default function Dashboard({
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {FEATURES.map((f) => (
+        {features.map((f) => (
           <button
             key={f.id}
             onClick={() => onOpen(f.id)}

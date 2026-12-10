@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { IS_MOCK } from '../config'
 import { Label, Spinner } from './ui'
 import binaDesaLogo from '../assets/bina-desa-logo.webp'
 import binaDesaLogoSmall from '../assets/bina-desa-logo-72.webp'
@@ -220,6 +221,8 @@ function NavRow({ onBack, onRestart }: { onBack?: () => void; onRestart: () => v
 
 /** Clearly-marked prototype controls; not part of the real device UI. */
 function SimBar({ children }: { children: ReactNode }) {
+  // Simulation controls only exist in mock builds (demo, staging, local dev).
+  if (!IS_MOCK) return null
   return (
     <div className="rounded-xl border border-dashed border-muted-foreground/40 p-3">
       <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -364,7 +367,12 @@ function Radar() {
 
 /* ============================= Onboarding ============================= */
 
-export default function Onboarding({ onDone }: { onDone: (cfg: NetConfig) => void }) {
+export default function Onboarding({
+  onDone,
+}: {
+  /** Called at the end of setup with the network choice and the new control PIN. */
+  onDone: (cfg: NetConfig, setup: { pin: string; name: string }) => void
+}) {
   const sec = useSecurity()
   const clock = useClock()
   const [step, setStep] = useState<StepId>('hotspot')
@@ -470,12 +478,15 @@ export default function Onboarding({ onDone }: { onDone: (cfg: NetConfig) => voi
     setAssign('Bioflok')
   }
   const finish = () =>
-    onDone({
-      mode,
-      ssid: mode === 'router' ? targetSsid : null,
-      apPass: effectiveApPass,
-      apOn: true,
-    })
+    onDone(
+      {
+        mode,
+        ssid: mode === 'router' ? targetSsid : null,
+        apPass: effectiveApPass,
+        apOn: true,
+      },
+      { pin: pin1, name },
+    )
 
   const back: Partial<Record<StepId, () => void>> = {
     pin: () => setStep('hotspot'),
