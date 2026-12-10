@@ -15,7 +15,8 @@ type Device = {
   status: DeviceStatus | null
   connected: boolean
   lastSync: Date | null
-  refresh: () => Promise<void>
+  /** Poll now; with reloadInfo also re-read /api/info (after setup or a PIN change). */
+  refresh: (opts?: { reloadInfo?: boolean }) => Promise<void>
   /** Apply a fresh FeatureStatus returned by a control call without waiting for the next poll. */
   applyFeature: (f: FeatureStatus) => void
   feature: (id: FeatureId) => FeatureStatus | undefined
@@ -36,11 +37,11 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   const [lastSync, setLastSync] = useState<Date | null>(null)
   const fails = useRef(0)
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (opts?: { reloadInfo?: boolean }) => {
     try {
-      const [s, i] = await Promise.all([api.status(), info ? Promise.resolve(info) : api.info()])
+      const [s, i] = await Promise.all([api.status(), info && !opts?.reloadInfo ? Promise.resolve(info) : api.info()])
       setStatus(s)
-      if (!info) setInfo(i)
+      if (i !== info) setInfo(i)
       setLastSync(new Date())
       setConnected(true)
       fails.current = 0

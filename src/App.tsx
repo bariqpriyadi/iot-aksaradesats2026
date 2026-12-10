@@ -84,7 +84,7 @@ function Shell() {
           setScreen({ name: 'dashboard' })
           api
             .completeSetup({ pin: setup.pin, mode: cfg.mode, ssid: cfg.ssid, name: setup.name })
-            .then(() => device.refresh())
+            .then(() => device.refresh({ reloadInfo: true }))
             .catch(() => undefined)
         }}
       />

@@ -9,7 +9,7 @@ import PinInput, { weakPinReason } from './PinInput'
 import BrandLockup from './PartnerLogos'
 import { DeviceHoldIllo, PhoneWifiIllo } from './onboarding/Illustrations'
 import { DEVICE, addressQr, apAddressQr, fmt, hotspotQr } from './onboarding/device'
-import { useSecurity, type NetConfig } from '../security'
+import type { NetConfig } from '../security'
 import {
   IconAlert,
   IconBack,
@@ -110,7 +110,6 @@ function Bars({ n, className = '' }: { n: number; className?: string }) {
   )
 }
 
-const signalText = (n: number) => (n >= 4 ? 'Sangat kuat' : n === 3 ? 'Kuat' : n === 2 ? 'Sedang' : 'Lemah')
 
 /* -------------------------- shared chrome -------------------------- */
 
@@ -373,7 +372,6 @@ export default function Onboarding({
   /** Called at the end of setup with the network choice and the new control PIN. */
   onDone: (cfg: NetConfig, setup: { pin: string; name: string }) => void
 }) {
-  const sec = useSecurity()
   const clock = useClock()
   const [step, setStep] = useState<StepId>('hotspot')
   const [mode, setMode] = useState<Mode>('router')
@@ -686,10 +684,9 @@ export default function Onboarding({
                         <button
                           className={aPrimary}
                           disabled={!pinOk}
-                          onClick={() => {
-                            sec.setPin(pin1)
-                            setStep('wifi')
-                          }}
+                          // The PIN is sent to the device with the rest of the setup
+                          // (POST /api/setup/complete) when onboarding finishes.
+                          onClick={() => setStep('wifi')}
                         >
                           Simpan PIN
                         </button>
@@ -712,15 +709,11 @@ export default function Onboarding({
                               m: 'router' as Mode,
                               icon: <IconRouter className="h-6 w-6" />,
                               title: 'Lewat WiFi lokasi',
-                              text: 'Ada router di lokasi. HP tetap punya internet, jangkauan luas.',
-                              tag: 'Disarankan jika ada router',
                             },
                             {
                               m: 'ap' as Mode,
                               icon: <IconWifi className="h-6 w-6" />,
                               title: 'Pakai WiFi alat saja',
-                              text: 'Tidak ada router. HP sambung langsung ke WiFi alat.',
-                              tag: 'Tanpa router',
                             },
                           ]
                         ).map((o) => {
@@ -731,7 +724,7 @@ export default function Onboarding({
                               role="radio"
                               aria-checked={on}
                               onClick={() => setMode(o.m)}
-                              className={`flex gap-3 rounded-2xl border-2 p-4 text-left transition ${
+                              className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition ${
                                 on ? 'border-primary-strong bg-primary/8' : 'border-border bg-card hover:bg-muted'
                               }`}
                             >
@@ -744,10 +737,6 @@ export default function Onboarding({
                               </span>
                               <span className="min-w-0">
                                 <span className="block text-lg font-bold text-foreground">{o.title}</span>
-                                <span className="block text-sm leading-snug text-foreground/75">{o.text}</span>
-                                <span className="mt-1.5 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-                                  {o.tag}
-                                </span>
                               </span>
                             </button>
                           )
@@ -837,10 +826,6 @@ export default function Onboarding({
                                         <Bars n={s.strength} />
                                         <span className="min-w-0 flex-1">
                                           <span className="block truncate text-lg font-semibold text-foreground">{s.name}</span>
-                                          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-                                            {s.secure ? <IconLock className="h-3.5 w-3.5" /> : null}
-                                            {s.secure ? 'Pakai password' : 'Tanpa password'} · {signalText(s.strength)}
-                                          </span>
                                         </span>
                                         <span
                                           className={`grid h-7 w-7 place-items-center rounded-full border-2 ${
