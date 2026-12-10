@@ -5,7 +5,8 @@ import { DEVICE } from './device'
  * desktop.
  *
  * Adding a logo: drop an image into src/assets/footer-logos/. Files are shown
- * in name order, so prefix them with a number (06-nama-logo.webp). The name
+ * in name order, so prefix them with a number (07-nama-logo.webp); 99-km-itera
+ * stays last (rightmost). The name
  * without the number becomes the alt text. Use a transparent PNG/WebP with
  * dark artwork, about 160 px tall.
  */
