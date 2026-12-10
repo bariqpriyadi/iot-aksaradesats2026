@@ -8,6 +8,10 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.6.1] - 2026-12-10
+### Ditambahkan
+- Workflow "Tag versi": tag `vX.Y.Z` dibuat otomatis di GitHub untuk setiap commit berawalan `vX.Y.Z:`. Tag untuk commit lama diambil dari `scripts/version-tags.txt`.
+
 ## [0.6.0] - 2026-12-10
 ### Ditambahkan
 - Penomoran versi: `package.json`, CHANGELOG ini, dan tag git di setiap rilis.

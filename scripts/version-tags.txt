@@ -1,0 +1,14 @@
+# Tag untuk commit sebelum aturan "vX.Y.Z: ringkasan" dipakai.
+# Format: <commit> <tag> <ringkasan>. Commit baru tidak perlu ditulis di sini:
+# workflow "Tag versi" memberi tag otomatis dari awalan "vX.Y.Z:" di pesan commit.
+6a4cc83 v0.1.0 aplikasi Bina Desa dari ekspor Figma Make
+4fda684 v0.2.0 lapisan data, 4 lingkungan, dan mock ESP32
+861fee9 v0.2.1 dokumentasi kontrak API, lingkungan, dan CI
+49c219d v0.3.0 preview demo dan staging di GitHub Pages
+7e8be49 v0.3.1 rapikan langkah pilih WiFi, perbaiki simpan PIN onboarding
+855cb7f v0.4.0 popup password WiFi, hapus penunjuk langkah
+9805f5c v0.5.0 footer logo, PIN dua langkah, rapikan header dan beranda
+5113a9c v0.5.1 KM ITERA paling kanan, tambah logo ITERA dan Bina Desa
+8928804 v0.5.2 judul tab "IoT Bina Desa"
+9f6c0f4 v0.5.3 tambah LPPM dan KKN ITERA, Bina Desa paling kanan
+7e074c8 v0.6.0 penomoran versi, CHANGELOG, dan versi di Pengaturan
