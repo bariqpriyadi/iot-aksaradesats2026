@@ -1,12 +1,14 @@
 import { DEVICE } from './device'
+import binaDesaLogo from '../../assets/bina-desa-logo.webp'
 
 /*
  * Footer of the setup pages: partner logos, plus the device WiFi details on
  * desktop.
  *
  * Adding a logo: drop an image into src/assets/footer-logos/. Files are shown
- * in name order, so prefix them with a number (07-nama-logo.webp); 99-km-itera
- * stays last (rightmost). The name
+ * in name order, so prefix them with a number (08-nama-logo.webp); 99-km-itera
+ * stays last in the folder. The Bina Desa logo with its name is always added
+ * after them, rightmost. The name
  * without the number becomes the alt text. Use a transparent PNG/WebP with
  * dark artwork, about 160 px tall.
  */
@@ -30,26 +32,29 @@ const LOGOS = Object.entries(files)
 export default function SetupFooter() {
   return (
     <footer className="mt-12 border-t border-border pt-6">
-      <div className="flex flex-col items-center gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <dl className="hidden shrink-0 gap-8 text-sm lg:flex">
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wider text-foreground/70">WiFi alat</dt>
-            <dd className="mt-0.5 text-base font-bold text-foreground">{DEVICE.hotspot}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold uppercase tracking-wider text-foreground/70">Alamat</dt>
-            <dd className="mt-0.5 text-base font-bold text-foreground">{DEVICE.setupIp}</dd>
-          </div>
-        </dl>
+      <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-4">
+        {LOGOS.map((l) => (
+          <li key={l.src}>
+            <img src={l.src} alt={l.alt} className="h-9 w-auto object-contain" loading="lazy" />
+          </li>
+        ))}
+        {/* Bina Desa: emblem together with its name, never cropped. Always rightmost. */}
+        <li className="flex items-center gap-2">
+          <img src={binaDesaLogo} alt="Logo Bina Desa" className="h-10 w-10 object-contain" loading="lazy" />
+          <span className="whitespace-nowrap text-base font-bold leading-none text-foreground">Bina Desa</span>
+        </li>
+      </ul>
 
-        <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 lg:justify-end">
-          {LOGOS.map((l) => (
-            <li key={l.src}>
-              <img src={l.src} alt={l.alt} className="h-9 w-auto object-contain sm:h-10" loading="lazy" />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <dl className="mt-5 hidden justify-center gap-8 text-sm lg:flex">
+        <div className="flex items-baseline gap-2">
+          <dt className="text-xs font-bold uppercase tracking-wider text-foreground/70">WiFi alat</dt>
+          <dd className="font-bold text-foreground">{DEVICE.hotspot}</dd>
+        </div>
+        <div className="flex items-baseline gap-2">
+          <dt className="text-xs font-bold uppercase tracking-wider text-foreground/70">Alamat</dt>
+          <dd className="font-bold text-foreground">{DEVICE.setupIp}</dd>
+        </div>
+      </dl>
     </footer>
   )
 }
