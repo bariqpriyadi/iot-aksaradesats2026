@@ -8,6 +8,15 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.10.0] - 2026-12-11
+### Ditambahkan
+- Tanda peringatan di grafik **Tren 24 jam**, dengan tiga tingkat:
+  - **Mendekati batas:** masih aman, tapi kalau tren 9 jam terakhir berlanjut, nilainya keluar batas dalam 12 jam (atau sudah sangat dekat batas dan terus bergerak ke arah sana).
+  - **Di luar batas** atau **Perhatian:** nilai sekarang di luar batas aman, atau alat melaporkan status Perhatian.
+  - **Bahaya:** jauh di luar batas (lebih dari 25% lebar batas aman), atau alat melaporkan Bahaya.
+- Grafik yang bermasalah diberi kotak berwarna, badge berikon di samping angka, keterangan singkat di bawah grafik, panah tren berwarna kalau bergerak ke arah buruk, dan bagian garis yang keluar batas aman berwarna kuning/merah.
+- Ringkasan "N tren perlu perhatian" di samping judul tile.
+
 ## [0.9.2] - 2026-12-11
 ### Dihapus
 - Toggle "Mode otomatis" di tab Otomatisasi. Toggle itu hanya tersimpan di halaman dan tidak dikirim ke alat, sehingga bisa berbeda dengan tombol Otomatis / Manual di kanan atas.
