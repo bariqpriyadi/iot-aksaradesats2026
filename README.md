@@ -33,7 +33,7 @@ PIN bawaan untuk simulasi: **2468**.
 
 ## Versi
 
-Versi saat ini: **0.12.1**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
+Versi saat ini: **0.12.2**. Riwayat lengkapnya ada di [`CHANGELOG.md`](CHANGELOG.md), dan daftar tag-nya di [halaman Tags](https://github.com/bariqpriyadi/iot-aksaradesats2026/tags).
 
 Setiap commit adalah satu versi ([SemVer](https://semver.org/lang/id/)):
 
@@ -57,6 +57,7 @@ Versi yang sedang berjalan tampil di bawah halaman Pengaturan.
 
 ## Dokumentasi
 
+- [`docs/PANDUAN-DEMO.md`](docs/PANDUAN-DEMO.md): cara mencoba demo langkah demi langkah (PIN, setup, skenario presentasi), untuk DPL atau penguji.
 - [`docs/ENVIRONMENTS.md`](docs/ENVIRONMENTS.md): development, staging, demo, production, dan cara hosting.
 - [`docs/API.md`](docs/API.md): kontrak API antara aplikasi dan firmware ESP32.
 
