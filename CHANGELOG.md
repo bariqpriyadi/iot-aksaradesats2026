@@ -8,6 +8,15 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.9.1] - 2026-12-11
+### Diubah
+- Tombol **Hapus** di kartu Profil pengaturan sekarang berupa tombol merah dengan ikon tempat sampah. Sebelumnya hanya teks abu-abu kecil yang tidak terlihat seperti tombol.
+- Menghapus profil kini meminta konfirmasi dulu. Kalau profil yang dihapus sedang aktif, dialog menyebutkan profil mana yang akan menjadi aktif.
+- Saat hanya tersisa satu profil, tombol Hapus tetap tampil tapi nonaktif, dengan keterangan "Minimal harus ada satu profil".
+
+### Diperbaiki
+- Perpindahan profil aktif setelah penghapusan tidak lagi dipanggil dari dalam updater state React.
+
 ## [0.9.0] - 2026-12-11
 ### Ditambahkan
 - Tile **Tren 24 jam** di atas kartu dashboard: satu grafik kecil per fitur (Bioflok, Air & pH, Hidroponik, Panel Surya). Karena satuannya beda-beda, setiap grafik punya skala sendiri dan tidak digabung dalam satu sumbu.

@@ -5,7 +5,7 @@ import { api, ApiError } from '../api/client'
 import type { FeatureHistory, FeatureStatus, Readings } from '../api/types'
 import { Card, Gauge, Label, Portal, Sparkline, StatusBadge, StatusDot, Toggle } from './ui'
 import { useSecurity } from '../security'
-import { IconLock } from './onboarding/Icons'
+import { IconLock, IconTrash } from './onboarding/Icons'
 
 const TABS: { id: TabId; label: string; locked: boolean }[] = [
   { id: 'monitoring', label: 'Monitoring', locked: false },
@@ -507,6 +507,72 @@ function ProfileModal({
   )
 }
 
+function ConfirmDeleteProfile({
+  profile,
+  active,
+  nextName,
+  onConfirm,
+  onClose,
+}: {
+  profile: Profile
+  active: boolean
+  nextName: string
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <Portal>
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/50 p-6 backdrop-blur-sm"
+        onClick={onClose}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="del-title"
+      >
+        <div
+          className="bfk-rise w-full max-w-sm rounded-2xl border border-border bg-card p-7 text-center shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-alert/10 text-alert">
+            <IconTrash />
+          </div>
+          <h3 id="del-title" className="font-display text-2xl">
+            Hapus {profile.name}?
+          </h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Profil ini akan dihapus dan tidak bisa dikembalikan.
+            {active && nextName && (
+              <>
+                {' '}Karena sedang aktif, <b className="text-foreground">{nextName}</b> akan menjadi profil aktif.
+              </>
+            )}
+          </p>
+          <div className="mt-6 flex gap-3">
+            <button
+              onClick={onClose}
+              className="flex-1 rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted"
+              autoFocus
+            >
+              Batal
+            </button>
+            <button
+              onClick={onConfirm}
+              className="flex-1 rounded-lg bg-alert px-4 py-2.5 text-sm font-medium text-white hover:bg-alert/90"
+            >
+              Hapus
+            </button>
+          </div>
+        </div>
+      </div>
+    </Portal>
+  )
+}
+
 function ProfilePresets({
   id,
   profiles,
@@ -521,6 +587,7 @@ function ProfilePresets({
   setActiveId: (id: string) => void
 }) {
   const [editing, setEditing] = useState<Profile | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<Profile | null>(null)
 
   const startNew = () => {
     const n = profiles.length + 1
@@ -544,11 +611,12 @@ function ProfilePresets({
     setEditing(null)
   }
   const remove = (pid: string) => {
-    setProfiles((ps) => {
-      const next = ps.filter((p) => p.id !== pid)
-      if (pid === activeId && next[0]) setActiveId(next[0].id)
-      return next
-    })
+    const next = profiles.filter((p) => p.id !== pid)
+    if (next.length === 0) return // at least one profile always stays
+    setProfiles(next)
+    // Deleting the active profile hands "Aktif" to the first one left.
+    if (pid === activeId) setActiveId(next[0].id)
+    setConfirmDelete(null)
   }
 
   return (
@@ -599,16 +667,30 @@ function ProfilePresets({
                   <button onClick={() => startEdit(p)} className="rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted">
                     Ubah
                   </button>
-                  {profiles.length > 1 && (
-                    <button onClick={() => remove(p.id)} className="ml-auto text-xs text-muted-foreground hover:text-alert">
-                      Hapus
-                    </button>
-                  )}
+                  <button
+                    onClick={() => setConfirmDelete(p)}
+                    disabled={profiles.length <= 1}
+                    title={profiles.length <= 1 ? 'Minimal harus ada satu profil' : `Hapus ${p.name}`}
+                    className="ml-auto flex items-center gap-1.5 rounded-lg border border-alert/40 px-3 py-1.5 text-xs font-medium text-alert transition hover:bg-alert/10 disabled:cursor-not-allowed disabled:border-border disabled:text-muted-foreground disabled:opacity-60 disabled:hover:bg-transparent"
+                  >
+                    <IconTrash className="h-3.5 w-3.5" />
+                    Hapus
+                  </button>
                 </div>
               </div>
             )
           })}
       </div>
+
+      {confirmDelete && (
+        <ConfirmDeleteProfile
+          profile={confirmDelete}
+          active={confirmDelete.id === activeId}
+          nextName={profiles.find((p) => p.id !== confirmDelete.id)?.name ?? ''}
+          onConfirm={() => remove(confirmDelete.id)}
+          onClose={() => setConfirmDelete(null)}
+        />
+      )}
 
       {editing && (
         <ProfileModal
