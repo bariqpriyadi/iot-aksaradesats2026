@@ -8,6 +8,13 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.9.2] - 2026-12-11
+### Dihapus
+- Toggle "Mode otomatis" di tab Otomatisasi. Toggle itu hanya tersimpan di halaman dan tidak dikirim ke alat, sehingga bisa berbeda dengan tombol Otomatis / Manual di kanan atas.
+
+### Diubah
+- Tab Otomatisasi kini mengikuti mode alat dari tombol Otomatis / Manual di kanan atas. Saat mode Manual, profil dan jadwal ditampilkan abu-abu dengan pemberitahuan "Mode manual aktif" dan tombol **Ubah ke Otomatis**.
+
 ## [0.9.1] - 2026-12-11
 ### Diubah
 - Tombol **Hapus** di kartu Profil pengaturan sekarang berupa tombol merah dengan ikon tempat sampah. Sebelumnya hanya teks abu-abu kecil yang tidak terlihat seperti tombol.

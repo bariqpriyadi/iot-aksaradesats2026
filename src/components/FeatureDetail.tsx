@@ -1025,21 +1025,27 @@ function ScheduleCalendar({ profiles }: { profiles: Profile[] }) {
   )
 }
 
-function Automation({ id }: { id: FeatureId }) {
-  const [enabled, setEnabled] = useState(true)
+// Automation follows the device's control mode (the Otomatis / Manual switch in the
+// header); there is no separate on/off here, so the two can never disagree.
+function Automation({ id, mode, onAuto }: { id: FeatureId; mode: 'manual' | 'otomatis'; onAuto: () => void }) {
+  const enabled = mode === 'otomatis'
   const [profiles, setProfiles] = useState<Profile[]>(DEFAULT_PROFILES[id])
   const [activeId, setActiveId] = useState(DEFAULT_PROFILES[id][0].id)
   return (
     <div className="space-y-6">
-      <Card className="flex items-center justify-between p-6">
-        <div>
-          <div className="font-display text-lg">Mode otomatis</div>
-          <p className="text-sm text-muted-foreground">
-            Sistem menjalankan jadwal & ambang batas tanpa intervensi.
+      {!enabled && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning/40 bg-warning/10 px-5 py-4">
+          <p className="text-sm text-foreground">
+            <b>Mode manual aktif.</b> Profil dan jadwal di bawah dijeda sampai mode diubah ke Otomatis.
           </p>
+          <button
+            onClick={onAuto}
+            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            Ubah ke Otomatis
+          </button>
         </div>
-        <Toggle on={enabled} onChange={setEnabled} />
-      </Card>
+      )}
       <div className={enabled ? '' : 'pointer-events-none opacity-45'}>
         <ProfilePresets
           id={id}
@@ -1269,7 +1275,11 @@ export default function FeatureDetail({
           (unlocked ? <Manual id={id} /> : <LockedTab onUnlock={() => requirePin(tabReason.manual!, () => {})} />)}
         {tab === 'otomatisasi' &&
           (unlocked ? (
-            <Automation id={id} />
+            <Automation
+              id={id}
+              mode={mode}
+              onAuto={() => requirePin(`mengubah mode ${f.name} ke otomatis`, () => setMode('otomatis'))}
+            />
           ) : (
             <LockedTab onUnlock={() => requirePin(tabReason.otomatisasi!, () => {})} />
           ))}
