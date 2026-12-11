@@ -8,6 +8,17 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.11.0] - 2026-12-11
+### Ditambahkan
+- Field opsional `alerts[].at` (ISO 8601) di `GET /api/status` untuk waktu kejadian notifikasi. Firmware lama yang belum mengirimnya tetap didukung, karena aplikasi membaca teks `time`. Lihat `docs/API.md`.
+
+### Diubah
+- Halaman Notifikasi diurutkan dari yang terbaru dan dikelompokkan per hari ("Hari ini", "Kemarin", lalu tanggal).
+- Setiap banner notifikasi menampilkan jam kejadian (misalnya 10.24) di pojok kanan atas.
+
+### Dihapus
+- Label "Global" dan teks "Urutan kronologis. Ketuk untuk membuka fitur terkait pada tab Monitoring." di atas judul Notifikasi.
+
 ## [0.10.0] - 2026-12-11
 ### Ditambahkan
 - Tanda peringatan di grafik **Tren 24 jam**, dengan tiga tingkat:

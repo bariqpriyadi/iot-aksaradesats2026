@@ -68,7 +68,10 @@ export interface Alert {
   level: Exclude<Level, 'normal'>
   title: string
   detail: string
+  /** Display text from older firmware, e.g. "10:24 · Hari ini". */
   time: string
+  /** When it happened, ISO 8601 with offset. Used to sort and label; optional for older firmware. */
+  at?: string
 }
 
 export const ALERTS: Alert[] = [

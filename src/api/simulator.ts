@@ -75,7 +75,7 @@ export function createSimulator(opts: SimOptions = {}) {
         },
       ]),
     ) as Record<FeatureId, { online: boolean; mode: ControlMode; stopped: boolean; actuators: boolean[] }>,
-    alerts: [...ALERTS] as Alert[],
+    alerts: ALERTS.map((a) => ({ ...a, at: alertTimeFromText(a.time) })) as Alert[],
   }
 
   /* ----------------------------- sensors ----------------------------- */
@@ -363,3 +363,15 @@ export function createSimulator(opts: SimOptions = {}) {
 }
 
 export type Simulator = ReturnType<typeof createSimulator>
+
+/** "10:24 · Hari ini" / "18:40 · Kemarin" → ISO timestamp relative to now (demo data only). */
+function alertTimeFromText(text: string): string | undefined {
+  const m = /^(\d{1,2})[:.](\d{2})(?:\s*·\s*(.+))?$/.exec(text.trim())
+  if (!m) return undefined
+  const d = new Date()
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0)
+  if (/kemarin/i.test(m[3] ?? '')) d.setDate(d.getDate() - 1)
+  // Early in the day "10:24 · Hari ini" would be in the future: move it a day back.
+  if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1)
+  return d.toISOString()
+}

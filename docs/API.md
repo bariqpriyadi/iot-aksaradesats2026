@@ -71,11 +71,13 @@ Semua data untuk dashboard. **Dipanggil setiap 3 detik**, jadi harus ringan (tar
       "level": "warning",
       "title": "pH Kolam 1 mendekati batas bawah",
       "detail": "Terbaca 6.4 pH — ambang aman 6.5–8.0.",
-      "time": "10:24 · Hari ini"
+      "time": "10:24 · Hari ini",
+      "at": "2026-12-10T10:24:00+07:00"
     }
   ]
 }
 ```
+- **`alerts[].at`** (opsional, sejak app 0.11.0): waktu kejadian dalam ISO 8601 dengan zona waktu. Aplikasi mengurutkan notifikasi dari yang terbaru dan menampilkan jamnya dari field ini. Kalau kosong, aplikasi memakai teks `time` apa adanya.
 - **`id`:** `bioflok` | `air` | `hidroponik` | `surya`.
 - **`level`:** `normal` | `warning` | `alert` | `offline`.
 - **`mode`:** `otomatis` | `manual`.
