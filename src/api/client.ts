@@ -15,6 +15,9 @@ import type {
   FeatureStatus,
   NetworkConfig,
   NetworkPatch,
+  NotifyConfig,
+  NotifyPatch,
+  NotifyTestResult,
   UnlockResult,
 } from './types'
 
@@ -134,6 +137,11 @@ export function createApi(transport: Transport) {
 
     network: () => call<NetworkConfig>('GET', '/network'),
     updateNetwork: (patch: NetworkPatch) => call<NetworkConfig>('PUT', '/network', patch),
+
+    notify: () => call<NotifyConfig>('GET', '/notify'),
+    updateNotify: (patch: NotifyPatch) => call<NotifyConfig>('PUT', '/notify', patch),
+    // 502 = Telegram answered with an error; the body says why.
+    testNotify: () => call<NotifyTestResult>('POST', '/notify/test', {}, [502]),
 
     completeSetup: (cfg: { pin: string; mode: 'router' | 'ap'; ssid: string | null; pass?: string; name?: string }) =>
       call('POST', '/setup/complete', cfg),

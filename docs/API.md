@@ -149,6 +149,45 @@ Request `{ "apOn": false }` dan/atau `{ "apPass": "minimal8karakter" }`.
 - `409 ap_required`: hotspot tidak boleh dimatikan saat `mode` = `ap`.
 - `400 invalid_password`: password kurang dari 8 karakter.
 
+### `GET /api/notify`
+Pengaturan notifikasi HP lewat bot Telegram (sejak app 0.12.0). Token bot **tidak pernah** dikirim balik, hanya `hasToken`.
+```json
+{
+  "enabled": true,
+  "hasToken": true,
+  "chatId": "-1001234567890",
+  "levels": { "warning": true, "alert": true },
+  "recovery": true,
+  "reminderMinutes": 60,
+  "quiet": { "enabled": true, "start": "21:00", "end": "05:00" }
+}
+```
+- **`chatId`:** ID chat Telegram tujuan. Untuk orang berupa angka positif, untuk grup berupa angka negatif (sering diawali `-100`).
+- **`levels`:** level yang dikirim. `warning` = Perhatian, `alert` = Bahaya.
+- **`recovery`:** kirim juga pesan "sudah normal kembali".
+- **`reminderMinutes`:** ulangi pesan kalau masalah belum selesai setiap N menit. `0` = tidak diulang.
+- **`quiet`:** selama jam tenang hanya level Bahaya yang dikirim. Jam memakai waktu lokal alat, dan rentangnya boleh melewati tengah malam.
+
+### `PUT /api/notify` 🔒
+Body boleh sebagian dari field di atas, ditambah `botToken`:
+- `"botToken": "123456789:AA…"` menyimpan token baru;
+- `"botToken": ""` menghapus token;
+- `botToken` tidak dikirim = token lama dipertahankan.
+
+Jawabannya `GET /api/notify` yang baru. Kesalahan yang mungkin:
+- `400 invalid_token`: format token bukan `<angka>:<30–50 karakter>`.
+- `400 invalid_chat`: chat ID bukan angka.
+- `400 invalid_time`: jam tenang bukan `HH:MM`.
+- `400 invalid_reminder`: di luar 0–1440.
+- `409 not_configured`: `enabled: true` tapi token atau chat ID masih kosong.
+
+### `POST /api/notify/test` 🔒
+Mengirim pesan uji ke Telegram saat itu juga.
+- `200 { "ok": true }`: terkirim.
+- `409 not_configured`: token atau chat ID belum diisi.
+- `502 { "ok": false, "error": "telegram_error", "message": "chat not found" }`: Telegram menolak. `message` diteruskan dari field `description` jawaban Telegram.
+- `502 { "ok": false, "error": "no_internet", "message": "…" }`: alat tidak bisa menghubungi `api.telegram.org`.
+
 ### Endpoint setup (hanya saat `setupMode: true`, tanpa token)
 Di luar mode setup, endpoint ini dijawab `403 not_in_setup`. Mode setup hanya terbuka 10 menit setelah tombol SETUP ditahan.
 - **`GET /api/setup/scan`:** mengembalikan `{ "networks": [{ "ssid": "Kolam-Rumah", "rssi": -48, "secure": true }] }`.
@@ -162,3 +201,21 @@ Di luar mode setup, endpoint ini dijawab `403 not_in_setup`. Mode setup hanya te
 - **Melayani halaman:** halaman web dilayani dari LittleFS (`pnpm build:device` → folder `firmware-data/`). File teks sudah di-gzip, jadi web server cukup mengirim `nama.gz` dengan `Content-Encoding: gzip`. File di `assets/` boleh di-cache selamanya karena nama filenya mengandung hash.
 - **Halaman lain:** semua path selain `/api/*` dan file statis dijawab dengan `index.html`.
 - **Rekomendasi pustaka:** `ESPAsyncWebServer` + `ArduinoJson`. mDNS diberi nama `bioflok`.
+
+## Notifikasi Telegram (firmware)
+
+- **Cara kirim:** `POST https://api.telegram.org/bot<token>/sendMessage` dengan JSON `{ "chat_id": "<chatId>", "text": "…", "parse_mode": "HTML" }`. Pakai `WiFiClientSecure` (boleh `setInsecure()` atau sertakan sertifikat root Telegram).
+- **Kapan kirim:**
+  - saat level fitur **berubah**, bukan setiap kali sensor dibaca;
+  - pengingat setiap `reminderMinutes` selama masalah belum selesai;
+  - pesan pulih kalau `recovery` aktif.
+- **Jam tenang:** di dalam rentang `quiet`, hanya `alert` (Bahaya) yang dikirim.
+- **Gagal kirim:** simpan di antrean kecil (misalnya 10 pesan terakhir) dan coba lagi tiap menit. Jangan memblokir loop kontrol aktuator.
+- **Hanya mode router:** di mode `ap` (tanpa router) tidak ada internet, jadi lewati pengiriman.
+- **Contoh teks:**
+  ```
+  ⚠️ <b>Perhatian · Kolam Bioflok A</b>
+  pH Kolam 1 turun ke 6,4 (aman 6,5–8,5)
+  10.24 · http://bioflok.local
+  ```
+- **Simpan token** di NVS (`Preferences`). Jangan pernah mengirimnya lewat API atau log serial.

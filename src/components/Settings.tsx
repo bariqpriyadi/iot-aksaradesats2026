@@ -7,6 +7,7 @@ import { DEVICE, fmt } from './onboarding/device'
 import { useDevice } from '../api/DeviceProvider'
 import { BUILD_INFO } from '../config'
 import { ApiError } from '../api/client'
+import NotifySettings from './NotifySettings'
 import { IconLock, IconRouter, IconShield, IconUnlock, IconWifi } from './onboarding/Icons'
 
 function Row({ title, desc, children }: { title: ReactNode; desc: ReactNode; children?: ReactNode }) {
@@ -287,6 +288,8 @@ export default function Settings({
           </Row>
         </div>
       </Card>
+
+      <NotifySettings onSaved={flash} />
 
       <Card className="p-6">
         <Label>Daftar alat</Label>

@@ -17,6 +17,7 @@ import {
   type FeatureHistory,
   type FeatureStatus,
   type NetworkConfig,
+  type NotifyConfig,
   type Readings,
   type UnlockResult,
 } from './types.ts'
@@ -54,6 +55,19 @@ const isFeature = (id: string): id is FeatureId => (FEATURE_IDS as string[]).inc
 export function createSimulator(opts: SimOptions = {}) {
   const now = opts.now ?? (() => Date.now())
   const started = now()
+
+  // Phone notifications (Telegram). The simulator stores the settings but never sends anything.
+  const notify = {
+    cfg: {
+      enabled: false,
+      chatId: '',
+      levels: { warning: true, alert: true },
+      recovery: true,
+      reminderMinutes: 60,
+      quiet: { enabled: false, start: '21:00', end: '05:00' },
+    } as Omit<NotifyConfig, 'hasToken'>,
+    token: '',
+  }
 
   const state = {
     setupMode: opts.setupMode ?? true,
@@ -324,6 +338,62 @@ export function createSimulator(opts: SimOptions = {}) {
       }
     }
 
+    // /api/notify, /api/notify/test
+    if (parts[0] === 'notify') {
+      const view = (): NotifyConfig => ({ ...notify.cfg, hasToken: notify.token !== '' })
+      if (method === 'GET' && parts.length === 1) return ok(view())
+      if (method === 'PUT' && parts.length === 1) {
+        const denied = needAuth()
+        if (denied) return denied
+        const next = structuredClone(notify.cfg)
+        let token = notify.token
+        if (body.botToken !== undefined) {
+          const t = String(body.botToken).trim()
+          if (t !== '' && !TELEGRAM_TOKEN.test(t)) return err(400, 'invalid_token', 'Format token bot tidak dikenali')
+          token = t
+        }
+        if (body.chatId !== undefined) {
+          const c = String(body.chatId).trim()
+          if (c !== '' && !/^-?\d{5,20}$/.test(c)) return err(400, 'invalid_chat', 'Chat ID harus berupa angka')
+          next.chatId = c
+        }
+        const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : null)
+        const levels = obj(body.levels)
+        if (body.levels !== undefined) {
+          if (!levels) return err(400, 'invalid_levels', 'levels harus objek')
+          next.levels = { warning: levels.warning === true, alert: levels.alert === true }
+        }
+        if (body.recovery !== undefined) next.recovery = body.recovery === true
+        if (body.reminderMinutes !== undefined) {
+          const m = Number(body.reminderMinutes)
+          if (!Number.isInteger(m) || m < 0 || m > 1440) return err(400, 'invalid_reminder', 'Pengingat 0–1440 menit')
+          next.reminderMinutes = m
+        }
+        if (body.quiet !== undefined) {
+          const q = obj(body.quiet)
+          const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/
+          if (!q || !hhmm.test(String(q.start)) || !hhmm.test(String(q.end))) return err(400, 'invalid_time', 'Format jam HH:MM')
+          next.quiet = { enabled: q.enabled === true, start: String(q.start), end: String(q.end) }
+        }
+        if (body.enabled !== undefined) next.enabled = body.enabled === true
+        if (next.enabled && (token === '' || next.chatId === '')) {
+          return err(409, 'not_configured', 'Isi token bot dan chat ID dulu')
+        }
+        notify.cfg = next
+        notify.token = token
+        return ok(view())
+      }
+      if (method === 'POST' && parts[1] === 'test') {
+        const denied = needAuth()
+        if (denied) return denied
+        if (notify.token === '' || notify.cfg.chatId === '') {
+          return err(409, 'not_configured', 'Isi token bot dan chat ID dulu')
+        }
+        // The real device calls Telegram here; the simulator pretends it worked.
+        return ok({ ok: true })
+      }
+    }
+
     // /api/setup/*: only while the unit is in setup mode (no PIN exists yet).
     if (parts[0] === 'setup') {
       if (!state.setupMode) return err(403, 'not_in_setup', 'Alat sudah di-setup. Tahan tombol SETUP 5 detik untuk setup ulang.')
@@ -363,6 +433,9 @@ export function createSimulator(opts: SimOptions = {}) {
 }
 
 export type Simulator = ReturnType<typeof createSimulator>
+
+/** Shape of a token from @BotFather: "<bot id>:<35 chars>". */
+const TELEGRAM_TOKEN = /^\d{6,12}:[A-Za-z0-9_-]{30,50}$/
 
 /** "10:24 · Hari ini" / "18:40 · Kemarin" → ISO timestamp relative to now (demo data only). */
 function alertTimeFromText(text: string): string | undefined {

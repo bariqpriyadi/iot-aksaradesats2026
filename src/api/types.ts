@@ -88,6 +88,29 @@ export interface NetworkPatch {
   apPass?: string
 }
 
+/** GET /api/notify: phone notifications through a Telegram bot. The bot token is never sent back. */
+export interface NotifyConfig {
+  enabled: boolean
+  /** A bot token is stored on the device (its value is never returned). */
+  hasToken: boolean
+  /** Telegram chat ID: a person (positive number) or a group (negative, often -100…). */
+  chatId: string
+  /** Which levels are sent. */
+  levels: { warning: boolean; alert: boolean }
+  /** Also send a message when a problem is back to normal. */
+  recovery: boolean
+  /** Repeat an unresolved problem every N minutes; 0 = never repeat. */
+  reminderMinutes: number
+  /** During quiet hours only Bahaya (alert) is sent. Times are "HH:MM", device local time. */
+  quiet: { enabled: boolean; start: string; end: string }
+}
+
+/** PUT /api/notify: any subset. botToken: a new token, or "" to delete the stored one. */
+export type NotifyPatch = Partial<Omit<NotifyConfig, 'hasToken'>> & { botToken?: string }
+
+/** POST /api/notify/test */
+export type NotifyTestResult = { ok: true } | { ok: false; error: string; message: string }
+
 export interface ApiError {
   error: string
   message?: string

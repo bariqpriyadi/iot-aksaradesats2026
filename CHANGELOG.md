@@ -8,6 +8,23 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.12.0] - 2026-12-11
+### Ditambahkan
+- **Pengaturan → Notifikasi HP:** peringatan dikirim ke Telegram oleh alat sendiri, tanpa server tambahan.
+  - Saklar nyala/mati dan ringkasan status (level yang dikirim, chat tujuan).
+  - Jendela pengaturan berisi:
+    - panduan membuat bot lewat @BotFather;
+    - token bot (disimpan di alat, tidak pernah ditampilkan lagi; bisa diganti atau dihapus);
+    - chat ID dengan tautan "Cek chat ID";
+    - level yang dikirim (Bahaya / Perhatian);
+    - pesan "sudah normal kembali";
+    - pengingat (tidak diulang / 30 menit / 1 jam / 3 jam);
+    - jam tenang (hanya Bahaya yang dikirim).
+  - Tombol **Kirim uji** untuk memastikan bot bisa mengirim.
+  - Semua perubahan memerlukan PIN.
+- API baru (tambahan, tidak merusak): `GET /api/notify`, `PUT /api/notify` 🔒, `POST /api/notify/test` 🔒, beserta panduan firmware untuk mengirim pesan Telegram dan aturan anti-spam di `docs/API.md`.
+- Simulator dan mock server mendukung endpoint tersebut (memvalidasi dan menyimpan, tetapi tidak benar-benar mengirim).
+
 ## [0.11.0] - 2026-12-11
 ### Ditambahkan
 - Field opsional `alerts[].at` (ISO 8601) di `GET /api/status` untuk waktu kejadian notifikasi. Firmware lama yang belum mengirimnya tetap didukung, karena aplikasi membaca teks `time`. Lihat `docs/API.md`.
