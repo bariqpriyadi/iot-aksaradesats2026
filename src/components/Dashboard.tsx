@@ -53,12 +53,9 @@ export default function Dashboard({
           >
             <Card className="h-full p-7 transition duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[0_1px_0_rgba(15,39,56,0.03),0_26px_50px_-30px_rgba(15,39,56,0.45)]">
               <div className="flex items-start justify-between">
-                <div className="flex items-baseline gap-3">
-                  <span className="text-sm text-muted-foreground">{f.index}</span>
-                  <div>
-                    <h2 className="font-display text-2xl leading-none">{f.name}</h2>
-                    <p className="mt-1.5 text-sm text-muted-foreground">{f.subtitle}</p>
-                  </div>
+                <div>
+                  <h2 className="font-display text-2xl leading-none">{f.name}</h2>
+                  <p className="mt-1.5 text-sm text-muted-foreground">{f.subtitle}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusDot level={f.online ? 'normal' : 'offline'} animate={f.online} />

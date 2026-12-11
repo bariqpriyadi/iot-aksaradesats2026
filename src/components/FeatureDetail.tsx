@@ -1127,12 +1127,9 @@ export default function FeatureDetail({
 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
-        <div className="flex items-center gap-4">
-          <span className="text-sm text-muted-foreground">{f.index}</span>
-          <div>
-            <h1 className="font-display text-3xl leading-none sm:text-4xl">{f.name}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{f.subtitle}</p>
-          </div>
+        <div>
+          <h1 className="font-display text-3xl leading-none sm:text-4xl">{f.name}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{f.subtitle}</p>
         </div>
         <div className="flex items-center gap-5">
           <div className="flex items-center gap-2">

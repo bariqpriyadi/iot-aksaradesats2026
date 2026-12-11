@@ -8,6 +8,10 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.8.1] - 2026-12-11
+### Dihapus
+- Nomor urut (01, 02, 03, 04) di samping judul fitur pada kartu dashboard dan di header halaman detail fitur.
+
 ## [0.8.0] - 2026-12-10
 ### Ditambahkan
 - Sidebar desktop bisa diperlebar dan diperkecil lewat tombol di bagian bawahnya. Saat diperkecil tampilannya sama seperti sebelumnya (hanya ikon). Saat diperlebar, setiap tombol menampilkan namanya (Dashboard, Notifikasi, Pengaturan, Bantuan, Mode gelap, Kontrol terkunci). Pilihan ini diingat oleh browser.
