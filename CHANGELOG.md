@@ -8,6 +8,10 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.12.1] - 2026-12-11
+### Dihapus
+- Label "Global" dan teks "Melihat halaman ini bebas, tetapi setiap perubahan memerlukan PIN." di atas judul Pengaturan.
+
 ## [0.12.0] - 2026-12-11
 ### Ditambahkan
 - **Pengaturan → Notifikasi HP:** peringatan dikirim ke Telegram oleh alat sendiri, tanpa server tambahan.

@@ -158,13 +158,7 @@ export default function Settings({
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <div>
-        <Label>Global</Label>
-        <h1 className="mt-2 font-display text-4xl">Pengaturan</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Melihat halaman ini bebas, tetapi setiap perubahan memerlukan PIN.
-        </p>
-      </div>
+      <h1 className="font-display text-4xl">Pengaturan</h1>
 
       {saved && (
         <div className="bfk-rise rounded-xl border border-normal/30 bg-normal/10 px-4 py-3 text-sm text-foreground">{saved}</div>
