@@ -1,6 +1,7 @@
 import { ALERTS, FEATURES, type FeatureId } from '../data'
 import { useDevice } from '../api/DeviceProvider'
 import { Card, StatusBadge, StatusDot } from './ui'
+import TrendStrip from './TrendStrip'
 
 export default function Dashboard({
   onOpen,
@@ -43,6 +44,8 @@ export default function Dashboard({
           </button>
         )}
       </div>
+
+      <TrendStrip onOpen={onOpen} />
 
       <div className="grid gap-6 md:grid-cols-2">
         {features.map((f) => (

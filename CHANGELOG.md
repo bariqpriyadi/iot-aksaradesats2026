@@ -8,6 +8,12 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.9.0] - 2026-12-11
+### Ditambahkan
+- Tile **Tren 24 jam** di atas kartu dashboard: satu grafik kecil per fitur (Bioflok, Air & pH, Hidroponik, Panel Surya). Karena satuannya beda-beda, setiap grafik punya skala sendiri dan tidak digabung dalam satu sumbu.
+- Setiap grafik menampilkan nilai sekarang, arah perubahan 24 jam, dan pita hijau tipis sebagai batas aman (pH 6,5–8,5, suhu 24–32 °C, DO 5–9 mg/L). Arahkan kursor atau sentuh grafik untuk melihat nilai di jam tertentu. Klik nama fitur untuk membuka detailnya.
+- Data diambil dari `GET /api/features/:id/history` yang sudah ada, diperbarui tiap 60 detik. Fitur yang offline menampilkan "Tidak terjangkau".
+
 ## [0.8.1] - 2026-12-11
 ### Dihapus
 - Nomor urut (01, 02, 03, 04) di samping judul fitur pada kartu dashboard dan di header halaman detail fitur.
