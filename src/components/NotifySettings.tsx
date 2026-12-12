@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api/client'
 import type { NotifyConfig, NotifyPatch } from '../api/types'
 import { useSecurity } from '../security'
+import { IS_MOCK } from '../config'
 import { Card, Label, Portal, Toggle } from './ui'
 
 /*
@@ -71,7 +72,14 @@ export default function NotifySettings({ onSaved }: { onSaved: (msg: string) => 
       api
         .testNotify()
         .then((r) =>
-          setNote(r.ok ? { ok: true, text: 'Pesan uji terkirim. Cek Telegram di HP.' } : { ok: false, text: `Gagal: ${r.message}` }),
+          setNote(r.ok
+            ? {
+                ok: true,
+                // The simulator never calls Telegram, so do not tell people to check their phone.
+                text: IS_MOCK
+                  ? 'Simulasi berhasil. Di alat asli, pesan uji akan masuk ke Telegram di HP.'
+                  : 'Pesan uji terkirim. Cek Telegram di HP.',
+              } : { ok: false, text: `Gagal: ${r.message}` }),
         )
         .catch((e) => setNote({ ok: false, text: errorText(e) }))
         .finally(() => setBusy(false))

@@ -8,6 +8,22 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 Setiap versi punya tag git `vX.Y.Z` pada commit-nya. Tag v0.1.0 sampai v0.5.3 diberikan belakangan ke commit lama, jadi field `version` di `package.json` pada commit-commit itu belum sama dengan tag-nya.
 
+## [0.12.3] - 2026-12-12
+### Ditambahkan
+- Panduan demo (`docs/PANDUAN-DEMO.md`) mendapat **Bagian C · Penjelasan fitur**:
+  - empat modul (yang dipantau, dikendalikan, dan diotomatisasi);
+  - status dan peringatan tren;
+  - notifikasi Telegram (cara kerja, contoh pesan, anti-spam, keamanan, dan cara mencobanya di demo);
+  - keamanan PIN;
+  - mode Otomatis/Manual dan tombol STOP;
+  - profil dan jadwal;
+  - dua jalan masuk jaringan;
+  - kemudahan lain.
+- Dua tangkapan layar pengaturan Telegram.
+
+### Diperbaiki
+- Di demo, tombol **Kirim uji** Telegram kini menampilkan "Simulasi berhasil. Di alat asli, pesan uji akan masuk ke Telegram di HP." Sebelumnya tertulis "Pesan uji terkirim. Cek Telegram di HP", padahal demo tidak mengirim apa pun.
+
 ## [0.12.2] - 2026-12-11
 ### Ditambahkan
 - `docs/PANDUAN-DEMO.md`: panduan mencoba demo langkah demi langkah dengan tangkapan layar. Isinya:
